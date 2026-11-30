@@ -88,6 +88,11 @@ Not yet: minimisable floating windows.
   - Tickets: keep ≥2 at start (Grand Europe deals one long ticket extra), ≥1 later.
 - 2–5 players: you plus 1–4 computer opponents (`botTurn`; Ada, Brunel, Cugnot, Diesel). Their moves play out step by step, with a
   Speed up option. They build stations only when a ticket is blocked.
+- Saved game: `saveGame()` stores `G` (plus `G.map`) in localStorage `cr-save` at the start of
+  every turn and after the starting tickets are kept; the start screen then shows **Continue
+  game** (map, players, score, trains, age). `continueGame()` restores it and lets a bot replay
+  its turn if the save was taken at the start of one. Starting a new game asks before replacing
+  the save; a finished game removes it. Nothing is saved in `__AUTO` runs.
 - UI: tutorial, Hint button, final-round pop-up, news ticker (rivals' moves, Final round
   tag), ☰ menu with How to play / Game log / Full screen (hidden when installed) / New game.
   While you choose tickets the map stays draggable and jumps to the tapped ticket; the
