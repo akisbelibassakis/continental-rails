@@ -163,6 +163,7 @@ td:first-child,th:first-child{text-align:left}
 <div id="start"><div class="box">
 <h1>Continental Rails</h1>
 <p>Lay track across Europe against computer rivals. Claim routes, connect your secret destinations, and beat the other railways to the best lines.</p>
+<div id="contBox" hidden><button class="btn pri wide" id="cont">Continue game</button><p class="small" id="contInfo" style="margin:8px 0 0"></p><div class="rail"></div></div>
 <div class="lbl">Map</div>
 <div class="row" id="mapSel"><button class="btn on" data-m="classic">Classic</button><button class="btn" data-m="full">Grand Europe</button></div>
 <p class="small" id="mapAbout" style="margin:6px 0 14px"></p>
@@ -274,7 +275,7 @@ function endTurn(){if(G.over)return;const n=G.players.length,p=cur();G.passes=G.
  if(G.finalLeft>0){if(--G.finalLeft===0)return gameOver()}
  else if(p.trains<=2){G.finalLeft=n;log(`${G.turn?p.name+' is':'You are'} down to ${p.trains} trains. Everyone gets one last turn!`);finalPopup(p)}
  if(G.passes>=n*2)return gameOver();
- if(G.turn===0)G.recap=[];G.turn=(G.turn+1)%n;G.draws=0;G.hint=null;G.say=null;G.pick=null;G.didAct=false;G.mode=null;render();
+ if(G.turn===0)G.recap=[];G.turn=(G.turn+1)%n;G.draws=0;G.hint=null;G.say=null;G.pick=null;G.didAct=false;G.mode=null;render();saveGame();
  if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY)}
 
 // ---- bots
@@ -315,7 +316,7 @@ function finalPopup(p){if(AUTO)return;const you=p===me();
 function bestTickets(pi){const p=G.players[pi];let combos=[[]];
  for(const s of p.stations){const o=[null,...G.routes.filter(r=>r.owner>=0&&r.owner!==pi&&(r.a===s||r.b===s))];const nx=[];for(const c of combos)for(const x of o)nx.push([...c,x]);combos=nx}
  let best=null;for(const c of combos){const ex=c.filter(Boolean);let sum=0,done=0;const st=p.tickets.map(t=>{const ok=conn(pi,t.a,t.b,ex);sum+=ok?t.v:-t.v;if(ok)done++;return ok});if(!best||sum>best.sum)best={sum,done,st}}return best}
-function gameOver(){G.over=true;const rs=G.players.map((p,i)=>({i,p,t:bestTickets(i),lr:longest(i)}));const mx=Math.max(...rs.map(r=>r.lr));
+function gameOver(){G.over=true;if(!AUTO)clearSave();const rs=G.players.map((p,i)=>({i,p,t:bestTickets(i),lr:longest(i)}));const mx=Math.max(...rs.map(r=>r.lr));
  rs.forEach(r=>{r.lb=mx>0&&r.lr===mx?10:0;r.st=(3-r.p.stations.length)*4;r.tot=r.p.score+r.t.sum+r.lb+r.st});
  rs.sort((a,b)=>b.tot-a.tot||b.t.done-a.t.done||b.lr-a.lr);
  if(AUTO){console.log(JSON.stringify(rs.map(r=>[r.p.name,r.p.score,r.t.sum,r.lb,r.st,r.tot,r.p.trains,r.p.tickets.length])),G.log.length);return}
@@ -423,9 +424,19 @@ function chooseTickets(list,min,done){const pick=new Set(list.map((_,i)=>i));
  const draw=()=>sheet(`<div class="tsel"><h3>Choose destination tickets</h3><p class="muted">Keep at least ${min}. Unfinished ones count against you. Tap one to find it on the map. Drag the bar on top to move this window.</p>${list.map((t,i)=>`<button class="tk${pick.has(i)?' on':''}" data-a="t" data-i="${i}"><span>${pick.has(i)?'☑':'☐'} ${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`).join('')}<button class="btn pri wide" data-a="ok" ${pick.size<min?'disabled':''}>Keep ${pick.size} ticket${pick.size===1?'':'s'}</button></div>`,
   (a,el)=>{if(a==='t'){const i=+el.dataset.i;pick.has(i)?pick.delete(i):pick.add(i);G.hl=[list[i].a,list[i].b];render();draw();focusCities(G.hl)}
    else if(a==='ok'&&pick.size>=min){closeSheet();const keep=list.filter((_,i)=>pick.has(i));me().tickets.push(...keep);G.tdeck.push(...list.filter((_,i)=>!pick.has(i)));G.hl=null;done(keep)}},null,true,true);draw()}
-function askStart(){G.busy=true;render();chooseTickets(me().start,2,()=>{G.busy=false;log('You kept your tickets. Your move!');render()})}
-function showStart(){closeTut();$('start').style.display='flex'}
-function begin(t){$('start').style.display='none';useMap(MK);newGame(NB);ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));if(ZM!=='whole'&&!t)setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);if(t)tutorial(askStart);else askStart()}
+function askStart(){G.busy=true;render();chooseTickets(me().start,2,()=>{G.busy=false;log('You kept your tickets. Your move!');render();saveGame()})}
+// The game in progress is saved on this device at the start of every turn, so it can be
+// continued from the start screen. A finished game removes the save.
+const SAVE='cr-save';
+function saveGame(){if(AUTO||!G||G.over||G.busy)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),G}))}catch(e){}}
+function clearSave(){try{localStorage.removeItem(SAVE)}catch(e){}}
+function savedGame(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v===1&&s.G&&!s.G.over&&MAP_SRC[s.G.map]?s:null}catch(e){return null}}
+function showCont(){const s=savedGame();$('contBox').hidden=!s;if(!s)return;const g=s.G,me0=g.players[0],min=Math.round((Date.now()-s.t)/60000),ago=min<1?'just now':min<60?min+' min ago':min<1440?Math.round(min/60)+' h ago':Math.round(min/1440)+' days ago';
+ $('contInfo').textContent=`${MAP_SRC[g.map].name} · ${g.players.length} players · your score ${me0.score} · ${me0.trains} trains left · saved ${ago}`}
+function continueGame(){const s=savedGame();if(!s)return showCont();$('start').style.display='none';useMap(s.G.map);G=s.G;NB=G.players.length-1;buildAdj();ticker.html=null;
+ setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();toast('Welcome back! Your game continues.');if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY+600)}
+function showStart(){closeTut();showCont();$('start').style.display='flex'}
+function begin(t){if(savedGame()&&!confirm('Start a new game? Your saved game will be replaced.'))return;clearSave();$('start').style.display='none';useMap(MK);newGame(NB);G.map=MK;ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));if(ZM!=='whole'&&!t)setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);if(t)tutorial(askStart);else askStart()}
 
 function onRoute(id){const r=G.routes[id],p=me();G.sel=id;render();
  let h=`<h3>${r.a} – ${r.b}</h3><p class="muted">${r.len} × ${r.c==='X'?'any one colour':NAME[r.c]}, worth ${PTS[r.len]} point${PTS[r.len]>1?'s':''}.${r.t?' Tunnel.':''}${r.f?` Ferry: needs ${r.f} Loco${r.f>1?'s':''}.`:''}</p>`;
@@ -474,6 +485,7 @@ if(!AUTO){
  const showMapSel=()=>{for(const x of $('mapSel').children)x.classList.toggle('on',x.dataset.m===MK);$('mapAbout').textContent=MAP_SRC[MK].about+(MK==='full'?'. You start with one long ticket (★).':'.')};showMapSel();
  $('mapSel').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;MK=b.dataset.m;try{localStorage.setItem('cr-map',MK)}catch(_){}showMapSel()};
  $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;NB=+b.dataset.n;for(const x of $('opp').children)x.classList.toggle('on',x===b)};
+ $('cont').onclick=continueGame;showCont();
  $('play').onclick=()=>begin(false);$('playT').onclick=()=>begin(true);
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
   if(a==='back'){TI--;return showTut()}if(a==='next'&&TI<TUT.length-1){TI++;return showTut()}closeTut();const d=TDONE;TDONE=null;if(d)d()};
@@ -481,7 +493,7 @@ if(!AUTO){
  const fullScreen=()=>{const d=document;if(d.fullscreenElement)return d.exitFullscreen();d.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen isn’t available here. Try the downloaded file.'))};
  const showLog=()=>{if(G)sheet(`<h3>Game log</h3>${G.log.map(l=>`<p class="small">${l}</p>`).join('')}`)};
  $('menuBtn').onclick=()=>sheet(`<h3>Continental Rails</h3><div class="menu"><button class="btn" data-a="help">How to play</button><button class="btn" data-a="log">Game log</button>${canFs?'<button class="btn" data-a="fs">Full screen</button>':''}<button class="btn" data-a="new">New game</button></div><p class="muted small" style="margin-top:12px">Map: Natural Earth (public domain).</p>`,a=>{closeSheet();
-  if(a==='help'){if(G)tutorial(null)}else if(a==='log')showLog();else if(a==='fs')fullScreen();else if(a==='new'){if(!G||G.over||confirm('Start a new game?'))showStart()}});
+  if(a==='help'){if(G)tutorial(null)}else if(a==='log')showLog();else if(a==='fs')fullScreen();else if(a==='new')showStart()});
  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
  $('sheet').onclick=e=>{if(e.target.closest('[data-close]'))return closeSheet();const b=e.target.closest('[data-a]');if(b&&SH&&SH.onAct&&!b.disabled)SH.onAct(b.dataset.a,b)};
  $('scrim').onclick=()=>{if(SH&&!SH.lock)closeSheet()};
