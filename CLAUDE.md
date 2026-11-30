@@ -32,7 +32,8 @@ Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/con
 
 ### Current state vs. the planned feature set
 Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
-- **Classic**: 29 cities, routes 1–6, 30/27/24/20 trains for 2/3/4/5 players, no long tickets.
+- **Classic**: 29 cities at their real positions (a subset of Grand Europe's, same coastline,
+  its own `vb` window and route network), routes 1–6 (length = round((distance − 15)/26)), 30/27/24/20 trains for 2/3/4/5 players, no long tickets.
 - **Grand Europe**: 53 cities from Ireland to Russia and Turkey, an original route network
   (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
   is dealt 1 long + 3 normal and keeps ≥2. Rules follow the board game's rules; the map
@@ -40,10 +41,11 @@ Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
 Not yet: minimisable floating windows.
 
 ## How the game code works
-- The background map (`LANDP` coastline, `BORD` borders) is Natural Earth 1:50m data
-  (public domain), warped once so each city sits at its real place: an affine fit plus
-  a Gaussian RBF (σ = 4°) on the city positions, then simplified. If cities move or new
-  ones are added, the paths must be regenerated with the same method.
+- Real coastlines: the background map (`LAND_F` coastline, `BORD_F` borders, shared by both
+  maps) is Natural Earth 1:50m data (public domain), projected the same way as the cities.
+  A tiny affine + Gaussian RBF (σ = 4°) fit absorbs the few nudged city positions, then the
+  paths are simplified. If cities move or new ones are added, regenerate the paths the same
+  way. Never stretch or bend the coastline to fit a layout.
 - `MAP_SRC` holds both maps: `cities` (name → [x, y] in the map's `vb` viewBox), `routes`
   (pipe-separated `CityA CityB length colour [T] [F<n>] [~<bend>]`; `X` = grey,
   `T` = tunnel, `F2` = ferry needing 2 Locos, `~9` = curved, bent 9% of its length to the
@@ -54,11 +56,10 @@ Not yet: minimisable floating windows.
 - Grand Europe's city positions are the real coordinates projected (equirectangular,
   cos 48°, 19.5 units/degree) with a few nudges; route lengths = round((distance − 15)/18).
   "St Petersburg" uses a non-breaking space, because route fields are split on spaces.
-- Wide map areas: `SX` stretches the board sideways (city x positions and the coastline,
-  max 1.3×) to fit the area's shape; `XY(n)` gives a city's stretched position and `VW()`
-  the stretched width. Any space still left (Zoom: all) is filled by widening the SVG
-  viewBox (`fitVB`) so it shows more real sea and coast; upright screens keep plain bars
-  above and below.
+- Wide map areas: when the board is narrower than the map area, `fitVB` widens the SVG
+  viewBox so the spare space shows more real sea and coast (and above/below on wide
+  screens); upright screens keep plain bars above and below. `XY(n)` and `VW()` give a
+  city's position and the board width.
 - `G` holds the whole game state; `render()` redraws everything from it.
 - `geo(r)` turns a route into a quadratic curve (straight when the bend is 0), offset for
   double tracks and trimmed at the cities; dashes, train cars, ferry dots and the tap area
