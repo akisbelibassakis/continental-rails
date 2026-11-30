@@ -45,9 +45,9 @@ Not yet: minimisable floating windows.
   a Gaussian RBF (σ = 4°) on the city positions, then simplified. If cities move or new
   ones are added, the paths must be regenerated with the same method.
 - `MAP_SRC` holds both maps: `cities` (name → [x, y] in the map's `vb` viewBox), `routes`
-  (pipe-separated `CityA CityB length colour [T|F<n>]`; `X` = grey,
-  `T` = tunnel, `F2` = ferry needing 2 Locos; two entries between the same cities = a double
-  route), `trains`, ticket cost range `tix`, `deck` size and number of `longs`. `useMap(k)`
+  (pipe-separated `CityA CityB length colour [T] [F<n>] [~<bend>]`; `X` = grey,
+  `T` = tunnel, `F2` = ferry needing 2 Locos, `~9` = curved, bent 9% of its length to the
+  left of A→B; two entries between the same cities = a double route), `trains`, ticket cost range `tix`, `deck` size and number of `longs`. `useMap(k)`
   parses a map once (pairs doubles, builds the ticket pool and long tickets = costliest
   trips worth ≤26 with no shared city) and sets `MAP`, `CITIES`, `ROUTES`, `VB`. `PTS` (score by
   length 1–8), `TUT` (tutorial steps).
@@ -60,6 +60,11 @@ Not yet: minimisable floating windows.
   viewBox (`fitVB`) so it shows more real sea and coast; upright screens keep plain bars
   above and below.
 - `G` holds the whole game state; `render()` redraws everything from it.
+- `geo(r)` turns a route into a quadratic curve (straight when the bend is 0), offset for
+  double tracks and trimmed at the cities; dashes, train cars, ferry dots and the tap area
+  all follow it. Bends were chosen once by a script: a curve only where it never crosses
+  another route, keeps ≥13 units from other cities and misses their labels; about 40% of
+  routes of length ≥3 are curved for looks. Re-check with the same rules if routes change.
 - Route look: empty routes are flat, slightly soft painted spaces; a claimed route is drawn as
   train cars (one per space) in the owner's colour, raised with a shadow, outlined in `--car`
   (dark in light mode, light in dark mode) with a white window stripe.
