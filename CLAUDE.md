@@ -32,28 +32,44 @@ Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/con
 
 ### Current state vs. the planned feature set
 Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
-- **Classic**: 29 cities, routes 1–6, 30/27/24/20 trains for 2/3/4/5 players, no long tickets.
-- **Grand Europe**: 45 cities, an original route network (108 routes, double routes,
-  routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
+- **Classic**: 29 cities at their real positions (a subset of Grand Europe's, same map,
+  its own `vb` window and route network), routes 1–6 (length = round((distance − 15)/26)), 30/27/24/20 trains for 2/3/4/5 players, no long tickets.
+- **Grand Europe**: 53 cities from Ireland to Russia and Turkey, an original route network
+  (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
   is dealt 1 long + 3 normal and keeps ≥2. Rules follow the board game's rules; the map
   and route network must stay our own design (see the first standing rule).
 Not yet: minimisable floating windows.
 
 ## How the game code works
-- The background map (`LANDP` coastline, `BORD` borders) is Natural Earth 1:50m data
-  (public domain), warped once so each city sits at its real place: an affine fit plus
-  a Gaussian RBF (σ = 4°) on the city positions, then simplified. If cities move or new
-  ones are added, the paths must be regenerated with the same method.
+- Real map: the background is Natural Earth I with shaded relief and water
+  (NE1_50M_SR_W, public domain), cropped to 24°W–56°E, 31°N–66°N and embedded as WebP
+  (`RELIEF`, ~200 KB; placed by `RBOX`). It is plate carrée like the city projection, so it is
+  only scaled, never warped. Country borders (`BORD_F`) are Natural Earth 1:50m vectors in
+  the same projection. Every city sits exactly at its projected real position (no nudges),
+  otherwise it would drift off the real coastline. Never stretch or bend the map.
+- The map is two stacked SVG layers in `#map`: `bgSvg()` (relief + borders, built once per
+  map) and `svg()` (routes and cities, rebuilt by `render()`); `fitVB` sets both viewBoxes.
+  Dark mode dims the relief (`--relief` filter).
 - `MAP_SRC` holds both maps: `cities` (name → [x, y] in the map's `vb` viewBox), `routes`
-  (pipe-separated `CityA CityB length colour [T|F<n>]`; `X` = grey,
-  `T` = tunnel, `F2` = ferry needing 2 Locos; two entries between the same cities = a double
-  route), `trains`, ticket cost range `tix`, `deck` size and number of `longs`. `useMap(k)`
+  (pipe-separated `CityA CityB length colour [T] [F<n>] [~<bend>]`; `X` = grey,
+  `T` = tunnel, `F2` = ferry needing 2 Locos, `~9` = curved, bent 9% of its length to the
+  left of A→B; two entries between the same cities = a double route), `trains`, ticket cost range `tix`, `deck` size and number of `longs`. `useMap(k)`
   parses a map once (pairs doubles, builds the ticket pool and long tickets = costliest
-  trips with no shared city) and sets `MAP`, `CITIES`, `ROUTES`, `VB`. `PTS` (score by
+  trips worth ≤26 with no shared city) and sets `MAP`, `CITIES`, `ROUTES`, `VB`. `PTS` (score by
   length 1–8), `TUT` (tutorial steps).
-- Grand Europe's city positions are the real coordinates projected (equirectangular,
-  cos 48°, 19.5 units/degree) with a few nudges; route lengths = round((distance − 15)/18).
+- City positions are the real coordinates projected (equirectangular: x = (lon + 9.6)·cos 48°·19.5
+  + 14, y = (61 − lat)·19.5 + 8); Grand Europe route lengths = round((distance − 15)/18).
+  "St Petersburg" uses a non-breaking space, because route fields are split on spaces.
+- Wide map areas: when the board is narrower than the map area, `fitVB` widens the SVG
+  viewBox so the spare space shows more real sea and coast (and above/below on wide
+  screens); upright screens keep plain bars above and below. `XY(n)` and `VW()` give a
+  city's position and the board width.
 - `G` holds the whole game state; `render()` redraws everything from it.
+- `geo(r)` turns a route into a quadratic curve (straight when the bend is 0), offset for
+  double tracks and trimmed at the cities; dashes, train cars, ferry dots and the tap area
+  all follow it. Bends were chosen once by a script: a curve only where it never crosses
+  another route, keeps ≥13 units from other cities and misses their labels; about 40% of
+  routes of length ≥3 are curved for looks. Re-check with the same rules if routes change.
 - Route look: empty routes are flat, slightly soft painted spaces; a claimed route is drawn as
   train cars (one per space) in the owner's colour, raised with a shadow, outlined in `--car`
   (dark in light mode, light in dark mode) with a white window stripe.
