@@ -33,8 +33,8 @@ Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/con
 ### Current state vs. the planned feature set
 Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
 - **Classic**: 29 cities, routes 1–6, 30/27/24/20 trains for 2/3/4/5 players, no long tickets.
-- **Grand Europe**: 45 cities, an original route network (108 routes, double routes,
-  routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
+- **Grand Europe**: 53 cities from Ireland to Russia and Turkey, an original route network
+  (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
   is dealt 1 long + 3 normal and keeps ≥2. Rules follow the board game's rules; the map
   and route network must stay our own design (see the first standing rule).
 Not yet: minimisable floating windows.
@@ -49,10 +49,16 @@ Not yet: minimisable floating windows.
   `T` = tunnel, `F2` = ferry needing 2 Locos; two entries between the same cities = a double
   route), `trains`, ticket cost range `tix`, `deck` size and number of `longs`. `useMap(k)`
   parses a map once (pairs doubles, builds the ticket pool and long tickets = costliest
-  trips with no shared city) and sets `MAP`, `CITIES`, `ROUTES`, `VB`. `PTS` (score by
+  trips worth ≤26 with no shared city) and sets `MAP`, `CITIES`, `ROUTES`, `VB`. `PTS` (score by
   length 1–8), `TUT` (tutorial steps).
 - Grand Europe's city positions are the real coordinates projected (equirectangular,
   cos 48°, 19.5 units/degree) with a few nudges; route lengths = round((distance − 15)/18).
+  "St Petersburg" uses a non-breaking space, because route fields are split on spaces.
+- Wide map areas: `SX` stretches the board sideways (city x positions and the coastline,
+  max 1.3×) to fit the area's shape; `XY(n)` gives a city's stretched position and `VW()`
+  the stretched width. Any space still left (Zoom: all) is filled by widening the SVG
+  viewBox (`fitVB`) so it shows more real sea and coast; upright screens keep plain bars
+  above and below.
 - `G` holds the whole game state; `render()` redraws everything from it.
 - Route look: empty routes are flat, slightly soft painted spaces; a claimed route is drawn as
   train cars (one per space) in the owner's colour, raised with a shadow, outlined in `--car`
