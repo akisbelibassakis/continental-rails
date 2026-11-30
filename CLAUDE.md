@@ -32,7 +32,7 @@ Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/con
 
 ### Current state vs. the planned feature set
 Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
-- **Classic**: 29 cities at their real positions (a subset of Grand Europe's, same coastline,
+- **Classic**: 29 cities at their real positions (a subset of Grand Europe's, same map,
   its own `vb` window and route network), routes 1–6 (length = round((distance − 15)/26)), 30/27/24/20 trains for 2/3/4/5 players, no long tickets.
 - **Grand Europe**: 53 cities from Ireland to Russia and Turkey, an original route network
   (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
@@ -41,11 +41,15 @@ Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
 Not yet: minimisable floating windows.
 
 ## How the game code works
-- Real coastlines: the background map (`LAND_F` coastline, `BORD_F` borders, shared by both
-  maps) is Natural Earth 1:50m data (public domain), projected the same way as the cities.
-  A tiny affine + Gaussian RBF (σ = 4°) fit absorbs the few nudged city positions, then the
-  paths are simplified. If cities move or new ones are added, regenerate the paths the same
-  way. Never stretch or bend the coastline to fit a layout.
+- Real map: the background is Natural Earth I with shaded relief and water
+  (NE1_50M_SR_W, public domain), cropped to 24°W–56°E, 31°N–66°N and embedded as WebP
+  (`RELIEF`, ~200 KB; placed by `RBOX`). It is plate carrée like the city projection, so it is
+  only scaled, never warped. Country borders (`BORD_F`) are Natural Earth 1:50m vectors in
+  the same projection. Every city sits exactly at its projected real position (no nudges),
+  otherwise it would drift off the real coastline. Never stretch or bend the map.
+- The map is two stacked SVG layers in `#map`: `bgSvg()` (relief + borders, built once per
+  map) and `svg()` (routes and cities, rebuilt by `render()`); `fitVB` sets both viewBoxes.
+  Dark mode dims the relief (`--relief` filter).
 - `MAP_SRC` holds both maps: `cities` (name → [x, y] in the map's `vb` viewBox), `routes`
   (pipe-separated `CityA CityB length colour [T] [F<n>] [~<bend>]`; `X` = grey,
   `T` = tunnel, `F2` = ferry needing 2 Locos, `~9` = curved, bent 9% of its length to the
@@ -53,8 +57,8 @@ Not yet: minimisable floating windows.
   parses a map once (pairs doubles, builds the ticket pool and long tickets = costliest
   trips worth ≤26 with no shared city) and sets `MAP`, `CITIES`, `ROUTES`, `VB`. `PTS` (score by
   length 1–8), `TUT` (tutorial steps).
-- Grand Europe's city positions are the real coordinates projected (equirectangular,
-  cos 48°, 19.5 units/degree) with a few nudges; route lengths = round((distance − 15)/18).
+- City positions are the real coordinates projected (equirectangular: x = (lon + 9.6)·cos 48°·19.5
+  + 14, y = (61 − lat)·19.5 + 8); Grand Europe route lengths = round((distance − 15)/18).
   "St Petersburg" uses a non-breaking space, because route fields are split on spaces.
 - Wide map areas: when the board is narrower than the map area, `fitVB` widens the SVG
   viewBox so the spare space shows more real sea and coast (and above/below on wide
