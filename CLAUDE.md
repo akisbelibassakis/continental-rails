@@ -33,7 +33,7 @@ Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/con
 ### Current state vs. the planned feature set
 Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
 - **Classic**: 29 cities at their real positions (a subset of Grand Europe's, same map,
-  its own `vb` window and route network), routes 1–6 (length = round((distance − 15)/26)), 30/27/24/20 trains for 2/3/4/5 players, no long tickets.
+  its own `vb` window and route network), routes 1–6 (length = round((distance − 15)/26)), 30/27/24/20 trains for 2/3/4/5 players, 30 tickets, no long tickets.
 - **Grand Europe**: 53 cities from Ireland to Russia and Turkey, an original route network
   (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
   is dealt 1 long + 3 normal and keeps ≥2. Rules follow the board game's rules; the map
@@ -85,7 +85,12 @@ Not yet: minimisable floating windows.
   - Stations: cost 1/2/3 cards, borrow one rival route at the end, +4 each if unused.
   - Final round when anyone has ≤2 trains.
   - Longest continuous route: +10.
-  - Tickets: keep ≥2 at start (Grand Europe deals one long ticket extra), ≥1 later.
+  - Tickets (as in the board game): at the start 3 normal tickets (+1 long on Grand Europe),
+    keep ≥2; returned normal tickets go under the deck, returned long tickets leave the game.
+    Later, drawing tickets takes the turn: up to 3 from the top, keep ≥1, the rest under the
+    deck. Completed tickets add their value, unfinished ones subtract it. At the end every
+    player's tickets are revealed (✓/✗ with points); ties go to most completed tickets, then
+    the longest line.
 - 2–5 players: you plus 1–4 computer opponents (`botTurn`; Ada, Brunel, Cugnot, Diesel). Their moves play out step by step, with a
   Speed up option. They build stations only when a ticket is blocked.
 - Saved game: `saveGame()` stores `G` (plus `G.map`) in localStorage `cr-save` at the start of
@@ -105,7 +110,8 @@ Not yet: minimisable floating windows.
 - `node test/sim.js [games]` runs that for both maps and each player count, then
   checks: no script errors, game finishes, trains = start − claimed lengths, route
   score matches `PTS`, 110 cards in total, ≤3 stations, no two stations in one city,
-  ≥2 tickets kept, double-route rule respected. The harness polyfills `Object.fromEntries` for old Node versions.
+  ≥2 tickets kept, double-route rule respected, no long ticket back in the deck, no ticket
+  held twice or both held and in the deck. The harness polyfills `Object.fromEntries` for old Node versions.
 - For screenshots use the browser preview (or Playwright).
 
 ## Later (only when asked)
