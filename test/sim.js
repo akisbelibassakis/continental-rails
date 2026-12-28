@@ -54,6 +54,11 @@ function check(G, nb) {
   const st = G.players.flatMap(p => p.stations);
   if (new Set(st).size !== st.length) bad.push('two stations in one city');
   if (G.face.length > 5) bad.push('more than 5 face-up cards');
+  // tickets: returned long tickets leave the game; no ticket is both in the deck and in a hand
+  if (G.tdeck.some(t => t.long)) bad.push('a long ticket went back into the deck');
+  const keyT = t => [t.a, t.b].sort().join('|'), held = G.players.flatMap(p => p.tickets.map(keyT));
+  if (new Set(held).size !== held.length) bad.push('the same ticket is held twice');
+  if (G.tdeck.some(t => held.includes(keyT(t)))) bad.push('a held ticket is also in the deck');
   // double routes: with 2-3 players only one track may be owned; nobody may own both
   for (const r of G.routes) if (r.pair > r.id) {
     const o = G.routes[r.pair];
