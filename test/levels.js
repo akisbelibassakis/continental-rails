@@ -15,7 +15,7 @@ const play = (map, lv) => new Promise(done => {
   (function wait() { const G = ctx.__G(); if (G && G.over) return done(res); setImmediate(wait); })();
 });
 (async () => {
-  for (const map of ['c1910', 'classic', 'full', 'aegean', 'attica', 'athens']) {
+  for (const map of (process.argv[3] ? process.argv[3].split(',') : ['c1910', 'classic', 'full', 'balkans', 'aegean', 'attica'])) {
     let w2 = 0, w3 = 0, we = 0;
     for (let g = 0; g < N; g++) { const s = g % 2, r = await play(map, s ? [1, 2] : [2, 1]); if (r[0][0] === names[s ? 1 : 0]) w2++; }
     for (let g = 0; g < N; g++) { const s = g % 3, lv = [1, 1, 1]; lv[s] = 2; const r = await play(map, lv); if (r[0][0] === names[s]) w3++; }
