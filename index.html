@@ -151,13 +151,19 @@ td:first-child,th:first-child{text-align:left}
 #start .prac:hover{background:rgba(255,183,43,.16)}#start .prac:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #start .prac i{width:auto;height:auto;background:none;font-style:normal;font-size:26px;color:#ffb72b}#start .prac i:after{display:none}
 #start .prac em{font-style:normal;font-size:11.5px;font-weight:700;background:#ffb72b;color:#1d1408;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
+.ol-in{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;margin:4px 0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.ol-in.code{letter-spacing:.3em;text-transform:uppercase;font-weight:700}
+.ol-code{font:700 34px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.22em;text-align:center;background:#111;color:#ffb72b;border-radius:10px;padding:10px 0 10px .22em;margin:6px 0 10px}
+.ol-seat{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:6px;border:1px solid var(--line);border-radius:10px}.ol-seat span:nth-child(2){flex:1}.ol-seat.off{opacity:.55}
+.ol-seat button{border:0;background:none;color:inherit;font-size:16px;padding:4px 8px;cursor:pointer}.pl.off{opacity:.55}
 .pulse{animation:pulse 1.1s ease-in-out infinite;outline:3px solid var(--accent);outline-offset:2px}
 #tut.shake{animation:shake .45s}@keyframes shake{20%,60%{translate:-9px 0}40%,80%{translate:9px 0}}
 @keyframes pulse{50%{outline-color:transparent;transform:scale(1.06)}}
 #start .tut input:checked+i{background:#ffb72b}#start .tut input:checked+i:after{left:23px}#start .tut input:focus-visible+i{outline:2px solid #ffb72b;outline-offset:2px}
 @media (min-width:900px) and (orientation:landscape){
- #start .box{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:32px;align-items:start;grid-template-areas:"h h" "p p" "c c" "b k" "b l" "b o" "b v" "b a" "b t" "b g"}
- #start h1{grid-area:h}#start .box>p{grid-area:p}#contBox{grid-area:c}#start .board{grid-area:b}#start .pick{grid-area:k}#start .box>.lbl{grid-area:l}#opp{grid-area:o}#lvlSel{grid-area:v}#start .box>#lvlAbout{grid-area:a}#start .tut{grid-area:t}#play{grid-area:g}
+ #start .box{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:32px;align-items:start;grid-template-areas:"h h" "p p" "c c" "b k" "b l" "b o" "b v" "b a" "b t" "b f" "b g"}
+ #start h1{grid-area:h}#start .box>p{grid-area:p}#contBox{grid-area:c}#start .board{grid-area:b}#start .pick{grid-area:k}#start .box>.lbl{grid-area:l}#opp{grid-area:o}#lvlSel{grid-area:v}#start .box>#lvlAbout{grid-area:a}#start .tut{grid-area:t}#frBtn{grid-area:f!important}#play{grid-area:g}
 }
 #start .board-go{background:#ffb72b!important;color:#1d1408!important;font-size:17px;padding:15px}
 .rail{height:6px;margin:18px 0;background:repeating-linear-gradient(90deg,#f1e6cf 0 18px,transparent 18px 26px);opacity:.6;border-radius:3px}
@@ -212,11 +218,15 @@ td:first-child,th:first-child{text-align:left}
 <div class="lvl" id="lvlSel" role="radiogroup" aria-label="Opponent level"><button data-l="0">Easy</button><button data-l="1">Normal</button><button data-l="2">Hard</button></div>
 <p class="lvd" id="lvlAbout"></p>
 <button class="tut prac" id="pracBtn" type="button"><span><b>Practice run <em id="pracNew">New here? Start with this</em></b><small>Two minutes: finish your first ticket, step by step</small></span><i aria-hidden="true">›</i></button>
+<button class="tut prac" id="frBtn" type="button"><span><b>Play with friends</b><small id="frInfo"></small></span><i aria-hidden="true">›</i></button>
 <button class="btn pri wide board-go" id="play">Board the train →</button>
 </div></div>
 <script>
 const AUTO=typeof window!=='undefined'&&window.__AUTO===true;
-const DELAY=AUTO?0:800;
+// REF: this script runs on the server as the referee of an online game (server/build.js wraps it):
+// no screen, real players in the seats, window.__onChange called whenever the game changed.
+const REF=typeof window!=='undefined'&&window.__REF===true,HEADLESS=AUTO||REF;
+const SPEED=REF&&window.__SPEED!=null?window.__SPEED:1,DELAY=AUTO?0:800*SPEED;
 const $=id=>document.getElementById(id);
 const COL={R:'#e53935',B:'#1e88e5',G:'#43a047',Y:'#f6c90e',K:'#353535',W:'#f4f4f4',O:'#fb8c00',P:'#d63384',X:'#a39c92'};
 const NAME={R:'Red',B:'Blue',G:'Green',Y:'Yellow',K:'Black',W:'White',O:'Orange',P:'Pink',L:'Loco',X:'Grey'};
@@ -263,19 +273,22 @@ const TUT=[
 let G,ADJ,SH=null,NB=2,FAST=false,MK='c1910',LEVEL=1;try{MK=localStorage.getItem('cr-map')||'c1910';NB=+localStorage.getItem('cr-nb')||2;const l=localStorage.getItem('cr-level');if(l!==null)LEVEL=+l}catch(e){}
 // Seeded random numbers (mulberry32). The state G.rng is part of the game, so a game is
 // replayable from its seed and a saved game carries on the same way. Every shuffle and every
-// random choice a bot makes goes through rnd(). The online referee will keep the seed secret.
+// random choice a bot makes goes through rnd(). The online referee uses the system's secure random
+// numbers instead: a 32-bit seed could be worked out from the cards a player sees.
 const newSeed=()=>window.__SEED!=null?window.__SEED>>>0:Math.random()*4294967296>>>0;
-const rnd=()=>{let t=G.rng=(G.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const rnd=()=>{if(REF)return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;let t=G.rng=(G.rng+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 // ME: the seat this screen plays (always 0 for now; online games will set it). UI: what only this
 // screen shows (selected route, lit cities, hint, station mode, bot animation text, picking the
 // starting tickets); it is never saved and never part of the shared game G.
-let ME=0,UI={};
+const PROTO=1; // version of the messages between game and server; raise it when they change
+let ME=0,UI={},NET=null; // NET: the connection to an online game, or null
 const resetUI=()=>{UI={say:null,pick:null,sel:-1,hl:null,mode:null,hint:null,busy:false}};
 const me=()=>G.players[ME],cur=()=>G.players[G.turn];
-const myTurn=()=>G&&!G.over&&!UI.busy&&G.turn===ME&&!G.players[ME].isBot;
+const myTurn=()=>G&&!G.over&&!UI.busy&&G.turn===ME&&!G.players[ME].isBot&&!(NET&&(!NET.on||NET.wait||NET.pilot===ME||G.players.some(p=>p.start)));
 // how many cards / tickets a player holds (a view of a rival only has the counts)
 const hc=p=>p.hand?Object.values(p.hand).reduce((a,b)=>a+b,0):p.cards||0;
+const size=d=>typeof d==='number'?d:d.length;// a view has only the size of each deck
 const nt=p=>p.tickets?p.tickets.length:p.ntix||0;
 // Log lines name players with placeholders, so each screen can show its own player as "You":
 // pn(i) is player i's name, vb(i,'are','is') picks the verb; tx() turns them into text.
@@ -325,7 +338,10 @@ function claim(pi,r,c,n){const p=G.players[pi];spend(p,c,n,r.f);r.owner=pi;if(r.
  note(`${pn(pi)} claimed ${r.a}–${r.b} (+${PTS[r.len]}).`)}
 function log(m){G.log.unshift(m);if(G.log.length>60)G.log.pop()}
 // note: a move rivals should hear about ("since your last turn" on the ticker)
-function note(m){log(m);G.recap.push(m)}
+// G.n counts turns; G.ends[i] is the turn number of player i's last turn, so each player's news is
+// the entries newer than that.
+function note(m){log(m);G.recap.push({m,n:G.n})}
+const news=()=>G.recap.filter(e=>e.n>G.ends[ME]).map(e=>tx(e.m));
 
 // ---- Moves. Every change a player makes goes through act(pi, move): it checks the move
 // against the rules and applies it, or refuses it and changes nothing. It returns
@@ -377,9 +393,10 @@ function view(pi){const v=JSON.parse(JSON.stringify(G));delete v.seed;delete v.r
  v.deck=G.deck.length;v.disc=G.disc.length;v.tdeck=G.tdeck.length;if(G.offer&&G.turn!==pi)v.offer=G.offer.length;
  v.players.forEach((q,i)=>{if(i===pi)return;q.cards=hc(G.players[i]);q.hand=null;q.ntix=q.tickets.length;if(!G.over)q.tickets=null;q.start=q.start?q.start.length:null});return v}
 
-function newGame(nb){const n=nb+1,tr=MAP.trains[n],seed=newSeed();resetUI();
- G={seed,rng:seed,routes:ROUTES.map(r=>({...r,owner:-1})),deck:[],disc:[],face:[],tdeck:[],startTrains:tr,turn:0,draws:0,finalLeft:-1,passes:0,didAct:false,over:false,log:[],recap:[],got:[],tun:null,offer:null,last:-1,
-  level:LEVEL,players:Array.from({length:n},(_,i)=>({name:i?BOTS[i-1]:'You',isBot:i>0||AUTO,...(AUTO&&window.__LV?{level:window.__LV[i]}:{}),color:PCOL[i],hand:Object.fromEntries([...CC,'L'].map(c=>[c,0])),tickets:[],trains:tr,stations:[],score:0}))};
+// seats (online): [{name, bot}] in turn order; without it, you and nb computer players.
+function newGame(nb,seats){if(seats)nb=seats.length-1;const n=nb+1,tr=MAP.trains[n],seed=newSeed();resetUI();
+ G={seed,rng:seed,routes:ROUTES.map(r=>({...r,owner:-1})),deck:[],disc:[],face:[],tdeck:[],startTrains:tr,turn:0,draws:0,finalLeft:-1,passes:0,didAct:false,over:false,log:[],recap:[],n:0,ends:Array(n).fill(-1),got:[],tun:null,offer:null,last:-1,
+  level:LEVEL,players:Array.from({length:n},(_,i)=>({name:seats?seats[i].name:i?BOTS[i-1]:'You',isBot:seats?!!seats[i].bot:i>0||AUTO,...(AUTO&&window.__LV?{level:window.__LV[i]}:{}),color:PCOL[i],hand:Object.fromEntries([...CC,'L'].map(c=>[c,0])),tickets:[],trains:tr,stations:[],score:0}))};
  G.tdeck=shuffle(MAP.pairs.map(t=>({...t}))).slice(0,MAP.deck);
  buildAdj();for(const c of CC)for(let i=0;i<12;i++)G.deck.push(c);for(let i=0;i<14;i++)G.deck.push('L');shuffle(G.deck);
  for(const p of G.players)for(let i=0;i<4;i++)p.hand[drawCard()]++;
@@ -393,8 +410,8 @@ function endTurn(){if(G.over)return;const n=G.players.length,p=cur();G.passes=G.
  if(G.finalLeft>0){if(--G.finalLeft===0)return gameOver()}
  else if(p.trains<=2){G.finalLeft=n;log(`${pn(G.turn)} ${vb(G.turn,'are','is')} down to ${p.trains} trains. Everyone gets one last turn!`);finalPopup(p)}
  if(G.passes>=n*2)return gameOver();
- if(G.turn===ME)G.recap=[];G.turn=(G.turn+1)%n;G.draws=0;G.got=[];UI.hint=null;UI.say=null;UI.pick=null;G.didAct=false;UI.mode=null;render();saveGame();
- if(cur().isBot)setTimeout(()=>PR?prRival():botTurn(G.turn),DELAY);else turnTips()}
+ G.ends[G.turn]=G.n++;{const o=Math.min(...G.ends);G.recap=G.recap.filter(e=>e.n>o)}G.turn=(G.turn+1)%n;G.draws=0;G.got=[];UI.hint=null;UI.say=null;UI.pick=null;G.didAct=false;UI.mode=null;render();saveGame();
+ if(cur().isBot)setTimeout(()=>G&&(PR?prRival():botTurn(G.turn)),DELAY);else turnTips()}
 
 // ---- bots
 // Opponent level: 0 easy, 1 normal, 2 hard (G.level; a player's own .level wins, used by the tests).
@@ -410,7 +427,7 @@ function botKeep(pi,list,min){const p=G.players[pi],lv=lvl(p),idx=keep=>keep.map
  let budget=p.trains-4;const keep=[];for(const s of sc){if(keep.length<min||s.c<=budget){keep.push(s.t);budget-=s.c}}
  return idx(keep)}
 function pickOpt(p,r,o){return o.slice().sort((a,b)=>(a==='L'?99:Math.max(r.f,r.len-p.hand[a]))-(b==='L'?99:Math.max(r.f,r.len-p.hand[b]))||p.hand[b]-p.hand[a])[0]}
-const sleep=ms=>new Promise(r=>setTimeout(r,AUTO?0:ms*(FAST?.35:1)));
+const sleep=ms=>new Promise(r=>setTimeout(r,AUTO?0:ms*SPEED*(FAST?.35:1)));
 function say(m){UI.say=m;render()}
 async function botTurn(pi){if(!G||G.over||G.turn!==pi)return;const g=G,p=G.players[pi],ok=()=>G===g&&!G.over,lv=lvl(p);G.didAct=false;G.last=-1;
  say(`${p.name} is thinking…`);await sleep(800);if(!ok())return;
@@ -446,30 +463,32 @@ async function botTurn(pi){if(!G||G.over||G.turn!==pi)return;const g=G,p=G.playe
   UI.pick=i>=0?i:'d';say(i>=0?`${p.name} takes the face-up ${NAME[G.face[i]]} card…`:`${p.name} draws a card from the deck…`);await sleep(1100);if(!ok())return;UI.pick=null;
   const res=act(pi,i>=0?{t:'face',i}:{t:'deck'});if(!res.ok)break;render();if(res.end){ended=true;break}}
  if(!ended)act(pi,{t:'pass'});say(G.log[0]);await sleep(1000);if(ok())endTurn()}
-function finalPopup(p){if(AUTO)return;const you=p===me();
+function finalPopup(p){if(HEADLESS)return;const you=p===me();
  sheet(`<h3>Final round!</h3><p>${you?'You have':p.name+' has'} only ${p.trains} train${p.trains===1?'':'s'} left.</p><p>Everyone${you?'':', including you,'} now gets <b>exactly one more turn</b>. Then the game ends and the tickets are scored.</p><p class="muted small">Tip: use your last turn to finish a ticket, or build the longest route you can afford.</p>`)}
 
 // ---- scoring
 function bestTickets(pi){const p=G.players[pi];let combos=[[]];
  for(const s of p.stations){const o=[null,...G.routes.filter(r=>r.owner>=0&&r.owner!==pi&&(r.a===s||r.b===s))];const nx=[];for(const c of combos)for(const x of o)nx.push([...c,x]);combos=nx}
  let best=null;for(const c of combos){const ex=c.filter(Boolean);let sum=0,done=0;const st=p.tickets.map(t=>{const ok=conn(pi,t.a,t.b,ex);sum+=ok?t.v:-t.v;if(ok)done++;return ok});if(!best||sum>best.sum)best={sum,done,st}}return best}
-function gameOver(){G.over=true;if(!AUTO)clearSave();const rs=G.players.map((p,i)=>({i,p,t:bestTickets(i),lr:longest(i)}));const mx=Math.max(...rs.map(r=>r.lr));
+function gameOver(){G.over=true;if(!HEADLESS)clearSave();if(REF)return render();showResults()}
+// The final table, worked out from the finished game (online screens do this from their own view).
+function showResults(){const rs=G.players.map((p,i)=>({i,p,t:bestTickets(i),lr:longest(i)}));const mx=Math.max(...rs.map(r=>r.lr));
  rs.forEach(r=>{r.lb=mx>0&&r.lr===mx?10:0;r.st=(3-r.p.stations.length)*4;r.tot=r.p.score+r.t.sum+r.lb+r.st});
  rs.sort((a,b)=>b.tot-a.tot||b.t.done-a.t.done||b.lr-a.lr);
  if(AUTO){console.log(JSON.stringify(rs.map(r=>[r.p.name,r.p.score,r.t.sum,r.lb,r.st,r.tot,r.p.trains,r.p.tickets.length])),G.log.length);return}
  render();
  sheet(`<h3>${rs[0].i===ME?'You win!':rs[0].p.name+' wins'}</h3><table><tr><th></th><th>Routes</th><th>Tickets</th><th>Done</th><th>Longest</th><th>Stations</th><th>Total</th></tr>${rs.map(r=>`<tr><td><span class="dot" style="display:inline-block;background:${r.p.color}"></span> ${r.p.name}</td><td>${r.p.score}</td><td>${r.t.sum}</td><td>${r.t.done}/${r.p.tickets.length}</td><td>${r.lb}</td><td>${r.st}</td><td><b>${r.tot}</b></td></tr>`).join('')}</table>
  ${rs.map(r=>`<p class="small"><b>${r.i!==ME?r.p.name+'’s':'Your'} tickets:</b> ${r.p.tickets.map((t,k)=>`${r.t.st[k]?'✓':'✗'} ${t.long?'★ ':''}${t.a}–${t.b} (${r.t.st[k]?'+':'−'}${t.v})`).join(', ')}</p>`).join('')}
- <button class="btn pri wide" data-a="new">Play again</button>`,a=>{closeSheet();if(a==='new')showStart()},null,false)}
+ <button class="btn pri wide" data-a="new">Play again</button>`,a=>{closeSheet();if(a==='new'){if(NET)NET.end();showStart()}},null,false)}
 
 // ---- UI
-function toast(m){if(AUTO)return;const t=$('toast');t.textContent=m;{const tr=$('tut'),r=tr.classList.contains('open')&&tr.getBoundingClientRect();t.style.top=r&&r.top<140?(r.bottom+10)+'px':''}t.classList.add('open');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('open'),2200)}
+function toast(m){if(HEADLESS)return;const t=$('toast');t.textContent=m;{const tr=$('tut'),r=tr.classList.contains('open')&&tr.getBoundingClientRect();t.style.top=r&&r.top<140?(r.bottom+10)+'px':''}t.classList.add('open');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('open'),2200)}
 // Pop-up windows can be dragged by the bar at the top; the position is kept while
 // the window stays open (so redraws, e.g. ticking tickets, don't make it jump).
 let SDX=0,SDY=0;
 function placeSheet(){const s=$('sheet');s.style.setProperty('--dx',SDX+'px');s.style.setProperty('--dy',SDY+'px');$('scrim').classList.toggle('clear',!!(SDX||SDY))}
 function sheet(html,onAct,onClose,lock,see){$('sheet').innerHTML='<div class="grip" data-grip title="Drag to move this window"><span></span></div>'+(lock?html:'<button class="x" data-close aria-label="Close">✕</button>'+html+'<button class="btn wide" data-close>Back to game</button>');$('sheet').scrollTop=0;$('sheet').classList.add('open');$('scrim').classList.add('open');$('scrim').classList.toggle('see',!!see);placeSheet();SH={onAct,onClose,lock}}
-function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open','see');SDX=SDY=0;placeSheet();const s=SH;SH=null;if(s&&s.onClose)s.onClose()}
+function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open','see');SDX=SDY=0;placeSheet();document.body.classList.remove('ol');const s=SH;SH=null;if(s&&s.onClose)s.onClose()}
 const swatch=c=>`<span class="sw${c==='L'?' loco':''}" style="background:${COL[c]||''}"></span>`;
 const fg=c=>c==='Y'||c==='W'?'#222':'#fff';
 function cardEl(c,attrs=''){return`<button class="card${c==='L'?' loco':''}" ${attrs} style="background:${COL[c]||''};color:${fg(c)}">${c==='L'?'★':NAME[c][0]}</button>`}
@@ -510,11 +529,11 @@ function svg(){let s='<svg viewBox="'+VB[0]+' '+VB[1]+' '+VW()+' '+VB[3]+'" xmln
   s+=`<g data-c="${n}" class="city${st?'':' pick'}"><circle cx="${x}" cy="${y}" r="12" fill="transparent"/><circle cx="${x}" cy="${y}" r="${hl?6:4.3}" fill="${hl?'var(--accent)':'var(--panel)'}" stroke="var(--ink)" stroke-width="1.4"/>${st?`<path d="M${x-4.5} ${y+12}h9v-5.5l-4.5-4-4.5 4z" fill="${st.color}" stroke="#fff" stroke-width=".9"/>`:''}<text x="${x}" y="${y-8}" text-anchor="middle">${n}</text></g>`}
  return s+'</svg>'}
 
-function render(){if(AUTO||!G)return;const mt=myTurn();
- $('players').innerHTML=G.players.map((p,i)=>`<div class="pl${i===G.turn&&!G.over?' on':''}" title="${p.name}: ${p.score} points, ${p.trains} trains, ${hc(p)} cards, ${nt(p)} tickets"><span class="dot" style="background:${p.color}"></span><b>${p.name}</b> ${p.score}<span class="tr">· ${p.trains}${TRAIN}</span></div>`).join('');
+function render(){if(REF&&G&&window.__onChange)window.__onChange();if(HEADLESS||!G)return;const mt=myTurn();
+ $('players').innerHTML=G.players.map((p,i)=>`<div class="pl${i===G.turn&&!G.over?' on':''}${NET&&!NET.here(i)?' off':''}" title="${p.name}: ${p.score} points, ${p.trains} trains, ${hc(p)} cards, ${nt(p)} tickets"><span class="dot" style="background:${p.color}"></span><b>${p.name}</b> ${p.score}<span class="tr">· ${p.trains}${TRAIN}</span></div>`).join('');
  ticker(mt);
  {const m=$('map');if(m.dataset.map!==MAP.name){m.innerHTML=bgSvg()+'<svg></svg>';m.dataset.map=MAP.name}m.lastElementChild.outerHTML=svg();fitVB()}$('map').classList.toggle('st',UI.mode==='station');
- $('market').innerHTML=G.face.map((c,i)=>cardEl(c,`data-f="${i}" ${!mt||UI.mode||(c==='L'&&G.draws)?'disabled':''} aria-label="Take ${NAME[c]}"`)).join('')+`<button class="card deck" data-f="d" ${!mt||UI.mode||!(G.deck.length+G.disc.length)?'disabled':''} aria-label="Draw from deck">${G.deck.length+G.disc.length}</button>`;
+ $('market').innerHTML=G.face.map((c,i)=>cardEl(c,`data-f="${i}" ${!mt||UI.mode||(c==='L'&&G.draws)?'disabled':''} aria-label="Take ${NAME[c]}"`)).join('')+`<button class="card deck" data-f="d" ${!mt||UI.mode||!(size(G.deck)+size(G.disc))?'disabled':''} aria-label="Draw from deck">${size(G.deck)+size(G.disc)}</button>`;
  if(UI.pick!=null){const b=$('market').querySelector(`[data-f="${UI.pick}"]`);if(b)b.classList.add('pick')}
  if(PR&&myTurn()){const w=PSTEPS[PR.step].want||'';const f=w==='deck'?'d':w.startsWith('face:')?G.face.indexOf(w.slice(5)):-1;const b=f!==-1&&$('market').querySelector(`[data-f="${f}"]`);if(b)b.classList.add('pulse')}
  const h=me().hand;$('hand').innerHTML=[...CC,'L'].map(c=>`<div class="chip${c==='L'?' loco':''}${h[c]?'':' z'}" style="background:${COL[c]||''};color:${fg(c)}" title="${NAME[c]}">${h[c]}</div>`).join('');
@@ -527,11 +546,14 @@ const TRAIN='<svg width="13" height="9" viewBox="0 0 13 9" aria-hidden="true"><r
 // turn) what your rivals did since your last turn, scrolling like TV news.
 function ticker(mt){let tag,col='var(--accent)',txt,btn='';
  if(G.over){tag='Game over';txt='Final scores are in. Tap for the game log.'}
+ else if(NET&&!NET.on){tag='Offline';col='#c62828';txt='Connection lost. Trying to get back to your game…'}
  else if(UI.busy){tag='Start';txt='Choose your starting tickets.'}
+ else if(NET&&G.players.some(p=>p.start)){tag='Start';txt='Waiting for '+G.players.filter(p=>p.start).map(p=>p.name).join(', ')+' to choose tickets.'}
+ else if(NET&&!mt){const p=cur(),m=p===me();tag=m?'Your turn':p.name;col=p.color;txt=m?(NET.pilot===ME?'You took a while, so the autopilot is playing this turn.':'One moment…'):UI.say?tx(UI.say):p.name+(NET.here(G.turn)?' is playing…':' is away. The autopilot will play for them soon.')+(G.log[0]?'<span class="gap">•</span>'+tx(G.log[0]):'')}
  else if(!mt){const p=cur();tag=p.name;col=p.color;txt=UI.say?tx(UI.say):p.name+' is playing…';btn=`<button class="tb" data-a="fast">${FAST?'Normal':'Speed up'}</button>`}
  else{tag='Your turn';txt=UI.mode==='station'?'Tap a city to build your station.':G.draws?'Take one more card (not a face-up Loco).':'Draw 2 cards, tap a route to claim it, take tickets, or build a station.';
   if(UI.mode==='station')btn='<button class="tb" data-a="cancelSt">Cancel</button>';
-  else if(!G.draws&&G.recap.length)txt+='<span class="gap">•</span>Since your last turn: '+G.recap.map(tx).join('<span class="gap">•</span>')}
+  else if(!G.draws&&news().length)txt+='<span class="gap">•</span>Since your last turn: '+news().join('<span class="gap">•</span>')}
  if(G.finalLeft>0&&!G.over)txt=(mt?'<b>This is your last turn!</b> ':`<b>Final round: ${G.finalLeft} turn${G.finalLeft>1?'s':''} left.</b> `)+txt;
  const fin=G.finalLeft>0&&!G.over?'<span class="tag" style="background:#c62828">Final round</span>':'';
  const html=`${fin}<span class="tag" style="background:${col}">${tag}</span><div class="trk"><span>${txt}</span></div>${btn}`;
@@ -571,14 +593,17 @@ function chooseTickets(list,min,done){const pick=new Set(list.map((_,i)=>i));
  const draw=()=>sheet(`<div class="tsel"><h3>Choose destination tickets</h3><p class="muted">Keep at least ${min}. Unfinished ones count against you.${list.some(t=>t.long)?' A long ticket (★) you don’t keep leaves the game.':''} Tap one to find it on the map. Drag the bar on top to move this window.</p>${list.map((t,i)=>`<button class="tk${pick.has(i)?' on':''}" data-a="t" data-i="${i}"><span>${pick.has(i)?'☑':'☐'} ${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`).join('')}<button class="btn pri wide" data-a="ok" ${pick.size<min?'disabled':''}>Keep ${pick.size} ticket${pick.size===1?'':'s'}</button></div>`,
   (a,el)=>{if(a==='t'){const i=+el.dataset.i;pick.has(i)?pick.delete(i):pick.add(i);UI.hl=[list[i].a,list[i].b];render();draw();focusCities(UI.hl)}
    else if(a==='ok'&&pick.size>=min){closeSheet();UI.hl=null;done([...pick].sort((x,y)=>x-y))}},null,true,true);draw()}
-function askStart(){UI.busy=true;render();chooseTickets(me().start,2,keep=>{act(ME,{t:'start',keep});UI.busy=false;render();saveGame();turnTips()})}
+// A move by this screen's player: applied here, or sent to the online referee. cb gets the answer.
+function play(m,cb){if(NET)return NET.move(m,cb);cb(act(ME,m))}
+function askStart(){UI.busy=true;UI.ask='start';render();chooseTickets(me().start,2,keep=>{UI.ask=null;play({t:'start',keep},()=>{UI.busy=false;render();saveGame();if(!NET)turnTips()})})}
+function askOffer(l){UI.ask='offer';chooseTickets(l,1,keep=>{UI.ask=null;play({t:'keep',keep},()=>{if(!NET)endTurn()})})}
 // The game in progress is saved on this device at the start of every turn, so it can be
 // continued from the start screen. A finished game removes the save.
 const SAVE='cr-save';
-function saveGame(){if(AUTO||!G||G.over||UI.busy||G.practice)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),G}))}catch(e){}}
+function saveGame(){if(HEADLESS||NET||!G||G.over||UI.busy||G.practice)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),G}))}catch(e){}}
 function clearSave(){try{localStorage.removeItem(SAVE)}catch(e){}}
 function savedGame(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v===1&&s.G&&!s.G.over&&MAP_SRC[s.G.map]?s:null}catch(e){return null}}
-function showCont(){const s=savedGame();$('contBox').hidden=!s;if(!s)return;const g=s.G,me0=g.players[0],min=Math.round((Date.now()-s.t)/60000),ago=min<1?'just now':min<60?min+' min ago':min<1440?Math.round(min/60)+' h ago':Math.round(min/1440)+' days ago';
+function showCont(){{const o=olSaved();$('frInfo').textContent=o?`Tap to go back to your game in room ${o.code}`:'Live over the internet: send them a link, 2 to 5 players'}const s=savedGame();$('contBox').hidden=!s;if(!s)return;const g=s.G,me0=g.players[0],min=Math.round((Date.now()-s.t)/60000),ago=min<1?'just now':min<60?min+' min ago':min<1440?Math.round(min/60)+' h ago':Math.round(min/1440)+' days ago';
  $('contInfo').textContent=`${MAP_SRC[g.map].name} · ${g.players.length} players · ${['easy','normal','hard'][g.level!=null?g.level:1]} · your score ${me0.score} · ${me0.trains} trains left · saved ${ago}`;$('contThumb').innerHTML=thumbSvg(g.map)}
 // A small picture of a map for the start screen, drawn from its own data.
 function thumbSvg(k){const m=MAP_SRC[k],[x0,y0,w,h]=m.vb,C=m.cities;let s=`<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
@@ -588,7 +613,7 @@ function thumbSvg(k){const m=MAP_SRC[k],[x0,y0,w,h]=m.vb,C=m.cities;let s=`<svg 
  for(const n in C)s+=`<circle cx="${C[n][0]}" cy="${C[n][1]}" r="${(w/150).toFixed(1)}" fill="#fff" stroke="#1c2a33" stroke-width="${(w/400).toFixed(1)}"/>`;return s+'</svg>'}
 const LOCO='<svg viewBox="0 0 24 16" width="26" height="18" aria-hidden="true"><path d="M2 3h11v7H2zM13 6h5l3 4v3H2v-3h11z" fill="currentColor"/><circle cx="6" cy="13.5" r="2" fill="#1f3d36" stroke="currentColor" stroke-width="1.2"/><circle cx="16" cy="13.5" r="2" fill="#1f3d36" stroke="currentColor" stroke-width="1.2"/><rect x="4" y="4.5" width="3" height="3" fill="#1f3d36"/></svg>';
 function continueGame(){PR=null;closeTut();const s=savedGame();if(!s)return showCont();$('start').style.display='none';useMap(s.G.map);G=s.G;resetUI();for(const k of ['say','pick','sel','hl','mode','hint','busy'])delete G[k];
- if(G.rng==null)G.seed=G.rng=newSeed();G.got=G.got||[];G.tun=null;G.offer=null;for(const p of G.players)p.start=null;NB=G.players.length-1;buildAdj();ticker.html=null;
+ if(G.rng==null)G.seed=G.rng=newSeed();G.got=G.got||[];G.tun=null;G.offer=null;for(const p of G.players)p.start=null;if(!G.ends){G.n=0;G.ends=G.players.map(()=>-1);G.recap=[]}NB=G.players.length-1;buildAdj();ticker.html=null;
  setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();toast('Welcome back! Your game continues.');if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY+600)}
 function showStart(){closeTut();showCont();$('toast').classList.remove('open');$('start').style.display='flex'}
 function begin(){PR=null;closeTut();if(savedGame()&&!confirm('Start a new game? Your saved game will be replaced.'))return;clearSave();$('start').style.display='none';useMap(MK);newGame(NB);G.map=MK;ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();if(ZM!=='whole')setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);askStart()}
@@ -607,19 +632,20 @@ function onRoute(id){if(PR&&!prWants('claim:'+id))return;const r=G.routes[id],p=
  if(r.t)tip('tunnel','Tunnels','Thick dark borders mark a tunnel. After you pay, 3 cards are turned over from the deck; each one matching your colour (or a Loco) costs one more card. Keep a spare card or two.',$('sheet'));
  else if(r.f)tip('ferry','Ferries','The white dots on a ferry route are Locos you must include in the payment: '+r.f+' here. The rest can be any cards of the route\u2019s colour.',$('sheet'));
  else if(r.pair>=0)tip('double','Double routes','Two tracks side by side are a double route. Nobody may own both, and with 2 or 3 players only one of the two can be used at all.',$('sheet'))}
-function humanClaim(r,c){closeSheet();const p=me(),res=act(ME,{t:'claim',r:r.id,c});if(!res.ok)return toast(res.err);
- if(!res.tun){if(PR){prDone();if(!PSTEPS[PR.step].done)endTurn();return}return endTurn()}
- const{cards,extra}=res.tun,ok=canSpend(p,c,r.len+extra,r.f);
+// Online, the tunnel and ticket windows open from the state the referee sends (netState).
+function humanClaim(r,c){closeSheet();play({t:'claim',r:r.id,c},res=>{if(!res.ok)return toast(res.err);if(NET)return;
+ if(!res.tun){if(PR){prDone();if(!PSTEPS[PR.step].done)endTurn();return}return endTurn()}askTunnel(res.tun)})}
+function askTunnel(T){UI.ask='tun';const p=me(),r=G.routes[T.r],{c,cards,extra}=T,ok=canSpend(p,c,r.len+extra,r.f);
  sheet(`<h3>Tunnel ${r.a} – ${r.b}</h3><p class="muted">Revealed from the deck:</p><div class="row">${cards.map(x=>cardEl(x,'disabled style="opacity:1"')).join('')}</div><p>${extra?`You need ${extra} more ${c==='L'?'Loco':NAME[c]+' or Loco'} card${extra>1?'s':''}.`:'No extra cards needed.'}</p>${ok?`<button class="btn pri wide" data-a="go">${extra?'Pay the extra and build':'Build it'}</button>`:'<p>You can’t cover the extra cost.</p>'}<button class="btn wide" data-a="no">Back out (ends your turn)</button>`,
-  a=>{closeSheet();act(ME,{t:'tunnel',go:a==='go'&&ok});endTurn()},null,true)}
+  a=>{closeSheet();UI.ask=null;play({t:'tunnel',go:a==='go'&&ok},()=>{if(!NET)endTurn()})},null,true)}
 function onCity(n){if(G.players.some(p=>p.stations.includes(n)))return toast('That city already has a station.');
  const p=me(),k=p.stations.length+1,o=CC.filter(c=>p.hand[c]>0&&canSpend(p,c,k));if(p.hand.L>=k)o.push('L');
  sheet(`<h3>Station in ${n}</h3><p class="muted">Costs ${k} card${k>1?'s':''} of one colour. Locos are wild.</p>${o.length?o.map(c=>`<button class="btn opt" data-a="b" data-c="${c}">${swatch(c)} Pay ${c==='L'?k+' Loco'+(k>1?'s':''):(()=>{const l=Math.max(0,k-p.hand[c]);return`${k-l} ${NAME[c]}${l?` + ${l} Loco`:''}`})()}</button>`).join(''):'<p>You don’t have enough matching cards.</p>'}`,
-  (a,el)=>{closeSheet();const res=act(ME,{t:'station',city:n,c:el.dataset.c});if(!res.ok)return toast(res.err);endTurn()})}
-function showTickets(){const p=me(),can=myTurn()&&!G.draws&&!UI.mode&&G.tdeck.length;
+  (a,el)=>{closeSheet();play({t:'station',city:n,c:el.dataset.c},res=>{if(!res.ok)return toast(res.err);if(!NET)endTurn()})})}
+function showTickets(){const p=me(),can=myTurn()&&!G.draws&&!UI.mode&&size(G.tdeck)>0;
  sheet(`<h3>Your tickets</h3>${p.tickets.map(t=>{const ok=conn(ME,t.a,t.b),on=UI.hl&&UI.hl[0]===t.a&&UI.hl[1]===t.b;return`<button class="tk${ok?' ok':''}${on?' on':''}" data-a="hl" data-x="${t.a}|${t.b}"><span>${ok?'✓ ':''}${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`}).join('')||'<p>No tickets yet.</p>'}<p class="muted small">Tap a ticket to mark its cities on the map. Stations only count at the end.</p>${can?'<button class="btn pri wide" data-a="draw">Draw 3 new tickets (uses your turn)</button>':''}`,
   (a,el)=>{if(a==='hl'){const x=el.dataset.x.split('|');UI.hl=UI.hl&&UI.hl[0]===x[0]&&UI.hl[1]===x[1]?null:x;closeSheet();render();focusCities(UI.hl)}
-   else if(a==='draw'){closeSheet();const res=act(ME,{t:'tix'});if(!res.ok)return toast(res.err);chooseTickets(res.offer,1,keep=>{act(ME,{t:'keep',keep});endTurn()})}})}
+   else if(a==='draw'){closeSheet();play({t:'tix'},res=>{if(!res.ok)return toast(res.err);if(!NET)askOffer(res.offer)})}})}
 
 function showHint(){if(!G||UI.busy||G.over)return;const p=me(),need=[],bad=[];
  for(const t of p.tickets){if(conn(ME,t.a,t.b))continue;const pa=path(ME,t.a,t.b);if(!pa){bad.push(t);continue}for(const r of pa)if(!need.includes(r))need.push(r)}
@@ -689,7 +715,7 @@ function showPr(){if(!PR||!G)return;const st=PSTEPS[PR.step];let el=$(st.el);if(
  placeTut(el)}
 function prNext(){PR.step++;$('toast').classList.remove('open');if(PSTEPS[PR.step].done){UI.hl=null;try{localStorage.setItem('cr-practiced','1')}catch(_){}}showPr()}
 const prDone=prNext;
-async function prRival(){const g=G,k=PR&&PR.rk++,ok=()=>G===g&&PR&&!G.over;if(!ok())return;const p=G.players[1],note=m=>{log(m);G.recap.push(m)};
+async function prRival(){const g=G,k=PR&&PR.rk++,ok=()=>G===g&&PR&&!G.over;if(!ok())return;const p=G.players[1];
  say(`${p.name} is thinking…`);await sleep(900);if(!ok())return;
  if(k===1){const r=pRoute('ko');UI.sel=r.id;say(`${p.name} is building ${r.a} – ${r.b}…`);await sleep(1500);if(!ok())return;UI.sel=-1;claim(1,r,'B',3);say(G.log[0]);await sleep(1500)}
  else{for(let i=0;i<2;i++){UI.pick='d';say(`${p.name} draws a card from the deck…`);await sleep(1000);if(!ok())return;UI.pick=null;takeDeck(1);render()}note(`${p.name} took 2 deck cards.`);say(G.log[0]);await sleep(900)}
@@ -700,17 +726,90 @@ async function prRival(){const g=G,k=PR&&PR.rk++,ok=()=>G===g&&PR&&!G.over;if(!o
 function prKeep(){PR=null;G.practice=false;closeTut();UI.hint=null;UI.hl=null;toast('Playing on. Tap Tickets to draw new destination tickets.');endTurn()}
 
 // ---- One-time tips in your first games (remembered in cr-tips)
-function tip(k,t,b,el){if(AUTO||PR||!G||$('tut').classList.contains('open'))return false;let seen={};try{seen=JSON.parse(localStorage.getItem('cr-tips'))||{}}catch(_){}if(seen[k])return false;
+function tip(k,t,b,el){if(HEADLESS||PR||!G||$('tut').classList.contains('open'))return false;let seen={};try{seen=JSON.parse(localStorage.getItem('cr-tips'))||{}}catch(_){}if(seen[k])return false;
  seen[k]=1;try{localStorage.setItem('cr-tips',JSON.stringify(seen))}catch(_){}
  const tr=$('tut');tr.removeAttribute('style');tr.innerHTML=`<div class="muted small">Tip</div><h3>${t}</h3><p>${b}</p><div class="row"><span class="sp"></span><button class="btn pri" data-t="tipok">Got it</button></div>`;placeTut(el||null);return true}
-function turnTips(){if(AUTO||PR||!G||G.over||G.turn!==ME)return;const p=me(),open=p.tickets.filter(t=>!conn(ME,t.a,t.b));
+function turnTips(){if(HEADLESS||PR||!G||G.over||G.turn!==ME)return;const p=me(),open=p.tickets.filter(t=>!conn(ME,t.a,t.b));
  setTimeout(()=>{if(!G||G.turn!==ME||G.over||(SH&&$('sheet').classList.contains('open')))return;
   if(G.finalLeft<0&&G.players.some(q=>q.trains<=8)&&tip('end','The end is near','When anyone has 2 or fewer trains left, everyone gets one last turn. Then unfinished tickets count against you, so finish what you can.',$('players')))return;
-  if(p.tickets.length&&!open.length&&G.tdeck.length&&tip('more','All tickets done','Every ticket you hold is complete. Tap Tickets to draw 3 more and keep at least 1, or keep claiming long routes for points.',$('tixBtn')))return;
+  if(p.tickets.length&&!open.length&&size(G.tdeck)&&tip('more','All tickets done','Every ticket you hold is complete. Tap Tickets to draw 3 more and keep at least 1, or keep claiming long routes for points.',$('tixBtn')))return;
   if(open.some(t=>!path(ME,t.a,t.b))&&p.stations.length<3&&tip('station','Blocked? Build a station','A rival has cut off one of your tickets. Tap Station, then a city: at the end you may use one rival route that touches it. Each unused station is worth 4 points.',$('stBtn')))return;
   tip('hint','Need help?','Tap Hint any time: it lights the routes your tickets still need and suggests a move.',$('hintBtn'))},700)}
 
-if(!AUTO){
+// ---- Online play: live games with friends. The referee is a Cloudflare Worker (server/), which
+// runs this same script. It sends this player's view(seat) after every change; netState() shows
+// it. Moves go out through play(). A lost connection is dialled again until it works; the seat is
+// kept by a secret token in cr-online.
+const SERVER=(()=>{let u='';try{u=new URLSearchParams(location.search).get('server')||''}catch(e){}return/^ws:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(u)?u:'wss://continental-rails.akis-belibassakis.workers.dev'})();
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(5))].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
+const olSaved=()=>{try{return JSON.parse(localStorage.getItem('cr-online'))}catch(e){return null}};
+const olSave=o=>{try{o?localStorage.setItem('cr-online',JSON.stringify(o)):localStorage.removeItem('cr-online')}catch(e){}};
+function olSheet(html,onAct,onClose,lock){sheet(html,onAct,onClose,lock);document.body.classList.add('ol');const b=$('sheet').querySelector('.btn[data-close]');if(b)b.textContent='Close'}
+// First window: your name, then make a room, join one with a code, or go back to a running game.
+function friends(code){let nick='';try{nick=localStorage.getItem('cr-nick')||''}catch(e){}const old=olSaved(),back=old&&(!code||code===old.code);
+ olSheet(`<h3>Play with friends</h3>${back?`<button class="btn pri wide" data-a="back">Back to your game in room ${esc(old.code)}</button><p class="muted small">Or start something new:</p>`:''}
+ <label class="lbl" for="olName">Your name</label><input class="ol-in" id="olName" maxlength="14" autocomplete="off" value="${esc(nick)}" placeholder="Name your friends will see">
+ ${code?'':`<button class="btn ${back?'':'pri '}wide" data-a="create">Create a room · ${MAP_SRC[MK].name}</button><p class="muted small">You get a link to send. The map and the level of any computer players are the ones chosen on the start screen.</p>`}
+ <label class="lbl" for="olCode">${code?'Room':'Or join a room'}</label><input class="ol-in code" id="olCode" maxlength="5" autocomplete="off" autocapitalize="characters" value="${code||''}" placeholder="CODE"><button class="btn ${code&&!back?'pri ':''}wide" data-a="join">Join</button>`,
+ a=>{if(a==='back')return netOpen({code:old.code,token:old.token,name:old.name});
+  const name=$('olName').value.trim(),c=$('olCode').value.trim().toUpperCase();if(!name){toast('Type your name first.');return $('olName').focus()}
+  try{localStorage.setItem('cr-nick',name)}catch(e){}
+  if(a==='create')netOpen({code:newCode(),name,create:{map:MK,level:LEVEL}});
+  else{if(!/^[A-Z0-9]{5}$/.test(c)){toast('A room code has 5 letters or numbers.');return $('olCode').focus()}netOpen({code:c,name})}})}
+function netOpen(o){if(NET)NET.end();PR=null;closeTut();try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ const N=NET={...o,on:false,seat:-1,wait:0,id:0,cb:null,tries:0,room:null,playing:false,pilot:-1,heard:0,ws:null,redial:0,
+  here:i=>{const s=N.room&&N.room.seats[i];return!s||(s.on&&!s.left)},
+  say:m=>{if(N.ws&&N.ws.readyState===1)N.ws.send(JSON.stringify(m))},
+  move:(m,cb)=>{if(!N.on||N.wait)return;N.wait=++N.id;N.cb=cb;N.say({t:'move',id:N.wait,m});render()},
+  dial:()=>{clearTimeout(N.redial);const ws=N.ws=new WebSocket(SERVER+'/room/'+N.code);
+   ws.onopen=()=>N.say({t:'hello',v:PROTO,name:N.name,...(N.token?{token:N.token}:N.create?{create:N.create}:{})});
+   ws.onmessage=e=>{if(NET!==N||N.ws!==ws)return;N.heard=Date.now();netGot(N,JSON.parse(e.data))};
+   ws.onclose=()=>{if(NET!==N||N.ws!==ws)return;const was=N.on;N.on=false;N.wait=0;N.cb=null;N.tries++;
+    if(!N.token&&N.tries>=3)return netFail('The game server can’t be reached. Check your connection and try again.');
+    N.redial=setTimeout(N.dial,was?300:Math.min(8000,700*N.tries));if(N.playing)render();else lobby()}},
+  // phones cut the connection of a page in the background: check it the moment it comes back
+  check:()=>{if(document.visibilityState==='hidden')return;if(!N.on)return N.ws&&N.ws.readyState===0?0:N.dial();const t=Date.now();N.say({t:'ping'});setTimeout(()=>{if(NET===N&&N.on&&N.heard<t)N.drop()},5000)},
+  drop:()=>{const w=N.ws;w.close();w.onclose&&w.onclose();w.onclose=null},
+  end:()=>{NET=null;clearTimeout(N.redial);clearInterval(N.beat);document.removeEventListener('visibilitychange',N.check);const w=N.ws;setTimeout(()=>w&&w.close(),200);ME=0;document.title='Continental Rails';if(N.playing){G=null;resetUI()}}};
+ N.beat=setInterval(N.check,25000);document.addEventListener('visibilitychange',N.check);N.dial();lobby()}
+function netFail(msg){const N=NET;if(!N)return;N.end();closeSheet();showStart();olSheet(`<h3>Play with friends</h3><p>${esc(msg)}</p><button class="btn pri wide" data-a="again">Try again</button>`,()=>friends())}
+function netGot(N,o){
+ if(o.t==='welcome'){N.on=true;N.tries=0;N.seat=ME=o.seat;N.token=o.token;olSave({code:N.code,token:N.token,name:N.name})}
+ else if(o.t==='room'){N.room=o.room;if(!o.room.started)lobby();else if(N.playing)render()}
+ else if(o.t==='state')netState(o);
+ else if(o.t==='res'){if(o.id!==N.wait)return;const cb=N.cb;N.wait=0;N.cb=null;if(cb)cb(o.res);if(NET===N&&G){render();netAsk()}}
+ else if(o.t==='err'){if(o.code==='taken'){N.code=newCode();N.ws.onclose=null;N.ws.close();return N.dial()}if(o.code!=='moved'&&o.code!=='old')olSave(null);netFail(o.msg)}}
+// The lobby: the code and link to share, who is in, and for the host adding bots and starting.
+function lobby(){const N=NET,r=N&&N.room;if(!N||N.playing)return;const host=r&&r.host===N.seat,link=location.origin+location.pathname+(SERVER.startsWith('wss')?'':location.search)+'#room='+N.code;
+ if(!r||!N.on)return olSheet(`<h3>Room ${esc(N.code)}</h3><p>Connecting…</p><button class="btn wide" data-a="leave">Cancel</button>`,()=>{NET.end();closeSheet()},null,true);
+ olSheet(`<h3>Waiting room</h3><p class="muted">${MAP_SRC[r.map].name}. Send the link, or tell your friends this code:</p><div class="ol-code">${esc(r.code)}</div><button class="btn wide${r.seats.length<2?' pri':''}" data-a="share">Send the link</button>
+ ${r.seats.map((s,i)=>`<div class="ol-seat${s.on?'':' off'}"><span class="dot" style="background:${PCOL[i]}"></span><span><b>${esc(s.name)}</b> <span class="muted small">${[i===N.seat?'you':'',i===r.host?'host':'',s.bot?'computer':'',s.on?'':'away'].filter(Boolean).join(', ')}</span></span>${host&&i!==N.seat?`<button data-a="rm" data-i="${i}" aria-label="Remove ${esc(s.name)}">✕</button>`:''}</div>`).join('')}
+ ${host?`<button class="btn wide" data-a="bot" ${r.seats.length>4?'disabled':''}>+ Add a computer player</button><button class="btn wide${r.seats.length<2?'':' pri'}" data-a="go" ${r.seats.length<2?'disabled':''}>${r.seats.length<2?'Waiting for a second player':`Start with ${r.seats.length} players`}</button>`:`<p>Waiting for ${esc(r.seats[r.host].name)} to start the game…</p>`}
+ <button class="btn wide" data-a="leave">Leave room</button>`,
+ (a,el)=>{if(a==='bot')N.say({t:'addBot'});else if(a==='rm')N.say({t:'remove',i:+el.dataset.i});else if(a==='go')N.say({t:'start'});
+  else if(a==='leave'){N.say({t:'leave'});olSave(null);N.end();closeSheet()}
+  else if(a==='share'){const copy=()=>navigator.clipboard.writeText(link).then(()=>toast('Link copied. Paste it to your friends.')).catch(()=>prompt('Copy this link:',link));
+   if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Continental Rails',text:'Join my Continental Rails game, room '+r.code+':',url:link}).catch(()=>{});else copy()}},null,true)}
+// A new view from the referee: show it, and open or close the windows it calls for.
+function netState(o){const N=NET,old=N.playing?G:null,a=o.anim,first=!N.playing;G=o.v;N.pilot=a.pilot;ME=N.seat;
+ if(first){N.playing=true;closeSheet();resetUI();$('start').style.display='none';useMap(G.map);ticker.html=null;buildAdj();setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'))}else buildAdj();
+ const p=me(),mine=G.turn===ME&&N.pilot!==ME&&!p.isBot,pend=G.players.some(q=>q.start),ready=g=>g&&g.turn===ME&&!g.players.some(q=>q.start);
+ if(old&&old.turn!==G.turn){UI.hint=null;UI.mode=null}
+ UI.say=mine?null:a.say;UI.pick=mine?null:a.pick;if(!SH)UI.sel=mine?-1:a.sel;if(a.hl&&!mine){UI.hl=a.hl;N.hl=1}else if(N.hl){UI.hl=null;N.hl=0}
+ // a window whose question was answered meanwhile (by the autopilot) closes
+ const asks={start:p.start,tun:mine&&G.tun,offer:mine&&G.offer};if(UI.ask&&!asks[UI.ask]){UI.ask=null;UI.busy=false;UI.hl=null;closeSheet()}
+ document.title=(mine&&!pend&&!G.over?'● Your turn – ':'')+'Continental Rails';render();
+ if(G.over){if(!old||!old.over){olSave(null);showResults()}return}
+ if(netAsk())return;
+ if(old&&old.finalLeft<0&&G.finalLeft>0&&!UI.ask)finalPopup(G.players[old.turn]);
+ if(mine&&!pend&&!ready(old)){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}turnTips()}}
+
+// Open the window for a choice the referee is waiting for (also after coming back mid-turn).
+function netAsk(){if(UI.ask||NET.wait||G.over)return false;const mine=G.turn===ME&&NET.pilot!==ME&&!me().isBot;
+ if(me().start)askStart();else if(mine&&G.tun)askTunnel(G.tun);else if(mine&&G.offer)askOffer(G.offer);else return false;return true}
+
+if(!HEADLESS){
  if(!MAP_SRC[MK])MK='c1910';
  const TIMES=['07:15','08:40','09:05','10:30','11:10','12:45','14:20'];
  $('mapSel').innerHTML=Object.keys(MAP_SRC).map((k,i)=>`<button class="row-d" role="option" data-m="${k}"><span class="t">${TIMES[i%TIMES.length]}</span><span><span class="n">${MAP_SRC[k].name.toUpperCase()}</span><span class="d">${SHORT[k]||''}</span></span><span class="pf">${i+1}</span></button>`).join('');
@@ -723,15 +822,16 @@ if(!AUTO){
  $('lvlSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LEVEL=+b.dataset.l;try{localStorage.setItem('cr-level',LEVEL)}catch(_){}drawLvl()};
  $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
  $('cont').onclick=continueGame;showCont();
- $('play').onclick=()=>begin();$('pracBtn').onclick=practice;
+ $('play').onclick=()=>begin();$('pracBtn').onclick=practice;$('frBtn').onclick=()=>friends();
+ {const m=location.hash.match(/room=([A-Za-z0-9]{5})$/);if(m)setTimeout(()=>friends(m[1].toUpperCase()),0)}
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
   if(a==='tipok')return closeTut();if(a==='pnext')return prNext();if(a==='pleave'){PR=null;closeTut();return showStart()}if(a==='preal'){PR=null;closeTut();G=null;return showStart()}if(a==='pkeep')return prKeep();
   if(a==='back'){TI--;return showTut()}if(a==='next'&&TI<TUT.length-1){TI++;return showTut()}closeTut();const d=TDONE;TDONE=null;if(d)d()};
  const canFs=!!document.documentElement.requestFullscreen&&!matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
  const fullScreen=()=>{const d=document;if(d.fullscreenElement)return d.exitFullscreen();d.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen isn’t available here. Try the downloaded file.'))};
  const showLog=()=>{if(G)sheet(`<h3>Game log</h3>${G.log.map(l=>`<p class="small">${tx(l)}</p>`).join('')}`)};
- $('menuBtn').onclick=()=>sheet(`<h3>Continental Rails</h3><div class="menu"><button class="btn" data-a="help">How to play</button><button class="btn" data-a="log">Game log</button>${canFs?'<button class="btn" data-a="fs">Full screen</button>':''}<button class="btn" data-a="new">New game</button></div><p class="muted small" style="margin-top:12px">Map: Natural Earth (public domain).</p>`,a=>{closeSheet();
-  if(a==='help'){if(G)tutorial(null)}else if(a==='log')showLog();else if(a==='fs')fullScreen();else if(a==='new')showStart()});
+ $('menuBtn').onclick=()=>sheet(`<h3>Continental Rails</h3><div class="menu"><button class="btn" data-a="help">How to play</button><button class="btn" data-a="log">Game log</button>${canFs?'<button class="btn" data-a="fs">Full screen</button>':''}<button class="btn" data-a="new">${NET?'Leave online game':'New game'}</button></div><p class="muted small" style="margin-top:12px">Map: Natural Earth (public domain).</p>`,a=>{closeSheet();
+  if(a==='help'){if(G)tutorial(null)}else if(a==='log')showLog();else if(a==='fs')fullScreen();else if(a==='new'){if(!NET)return showStart();if(!G.over&&!confirm('Leave this online game? A computer player takes your seat. You can come back with Play with friends.'))return;if(!G.over)NET.say({t:'leave'});NET.end();showStart()}});
  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
  $('sheet').onclick=e=>{if(e.target.closest('[data-close]'))return closeSheet();const b=e.target.closest('[data-a]');if(b&&SH&&SH.onAct&&!b.disabled)SH.onAct(b.dataset.a,b)};
  $('scrim').onclick=()=>{if(SH&&!SH.lock)closeSheet()};
@@ -742,8 +842,8 @@ if(!AUTO){
  $('map').onclick=e=>{if(!G||(SH&&SH.lock))return;const c=e.target.closest('[data-c]');if(c&&UI.mode==='station'&&myTurn())return onCity(c.dataset.c);const r=e.target.closest('[data-r]');if(r&&UI.mode!=='station')onRoute(+r.dataset.r)};
  $('market').onclick=e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled||!myTurn())return;let c;
   if(PR&&!prWants(b.dataset.f==='d'?'deck':'face:'+G.face[+b.dataset.f]))return;
-  const res=act(ME,b.dataset.f==='d'?{t:'deck'}:{t:'face',i:+b.dataset.f});if(!res.ok)return;if(b.dataset.f==='d')toast(`You drew ${NAME[res.card]}.`);
-  if(PR)prDone();if(res.end)endTurn();else render()};
+  const d=b.dataset.f==='d';play(d?{t:'deck'}:{t:'face',i:+b.dataset.f},res=>{if(!res.ok){if(NET)toast(res.err);return}if(d)toast(`You drew ${NAME[res.card]}.`);
+  if(NET)return;if(PR)prDone();if(res.end)endTurn();else render()})};
  $('ticker').onclick=e=>{if(!G)return;if(e.target.closest('[data-a="cancelSt"]')){UI.mode=null;return render()}if(e.target.closest('[data-a="fast"]')){FAST=!FAST;return render()}showLog()};
  $('tixList').onclick=e=>{const b=e.target.closest('[data-x]');if(!b||!G)return;const x=b.dataset.x.split('|');UI.hl=UI.hl&&UI.hl[0]===x[0]&&UI.hl[1]===x[1]?null:x;render();focusCities(UI.hl)};
  if(window.ResizeObserver)new ResizeObserver(()=>{if(G){sizeMap();if(ZM!=='custom')centerMap()}}).observe($('mapWrap'));
@@ -766,7 +866,7 @@ if(!AUTO){
   w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
   w.addEventListener('click',e=>{if(moved){moved=false;e.stopPropagation();e.preventDefault()}},true);
   w.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();const[ax,ay]=mapPoint(e.clientX,e.clientY);zoomAt(MS*Math.exp(-e.deltaY*.01),ax,ay,e.clientX,e.clientY)},{passive:false})}
-}else{useMap(window.__MAP||'classic');newGame(window.__NB||2)}
+}else if(AUTO){useMap(window.__MAP||'classic');newGame(window.__NB||2)}
 </script>
 </body>
 </html>

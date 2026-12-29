@@ -27,6 +27,9 @@ name, map layout, routes, colours and artwork are all original.
 | `icon-192.png`, `icon-512.png` | App icons (drawn by `test/make-icons.ps1`) |
 | `.nojekyll` | GitHub Pages serves files as-is |
 | `test/sim.js` | Headless bot simulation and rule checks |
+| `server/` | The online referee: Cloudflare Worker + one Durable Object per room. `build.js` wraps the `<script>` of `index.html` as `build/engine.js` (generated, not committed), so the rules are written once. `src/room.js` = lobby, moves, autopilot, reconnects (plain JS, testable in Node); `src/worker.js` = Cloudflare sockets, storage, alarms |
+| `.github/workflows/deploy-server.yml` | Tests and deploys the server on pushes to `main` that touch `index.html` or `server/` (secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) |
+| `test/net.js` | Online play test on a fake network, no Cloudflare needed |
 | `test/levels.js` | Bot level check: hard/easy against normal on every map |
 | `tools/maps/` | Sources (`*.json`) and build script for the Classic 1910, Balkans, Aegean and Attica maps |
 
@@ -91,7 +94,24 @@ Not yet: minimisable floating windows.
 - `G` holds the whole shared game state; `render()` redraws everything from it. What only this
   screen shows (selected route, lit cities, hint, station mode, bot animation text, picking the
   starting tickets) lives in `UI` (`resetUI()`), never in `G` and never saved.
-- Groundwork for online play (planned: Cloudflare Worker as referee, live games with friends first):
+- Online play, live games with friends (`friends()`, `lobby()`, `netOpen()`, `netState()`):
+  - The referee is `server/` at `wss://continental-rails.akis-belibassakis.workers.dev/room/CODE`
+    (`SERVER`; `?server=ws://localhost:8787` for local testing, localhost only). It runs this same
+    script with `window.__REF` (`HEADLESS` = no screen) and the system's secure random numbers.
+  - Start screen → Play with friends → name → Create a room (chosen map and level) or join by code or
+    `#room=CODE` link. 2–5 seats; the host adds computer players and starts. Colour = seat order.
+  - The server sends each player only `view(seat)`; screens open their ticket and tunnel windows
+    from that state (`netAsk`). Human moves go through `play(m, cb)`: `act()` locally, the
+    referee online. Never call `act()`/`endTurn()` on the client when `NET` is set.
+  - Seat token in localStorage `cr-online`, name in `cr-nick`. Lost connections redial by themselves.
+    Autopilot plays a turn after 2 min (20 s if away); it waits while nobody is connected. Leaving
+    gives the seat to a computer player until they return. Rooms are saved in the Durable Object
+    (server restarts are harmless) and deleted 1 day after the end or after 7 days unused.
+  - Raise `PROTO` (and the check in `room.js` `hello`) when messages change. Names are cleaned on
+    the server because the game puts them into HTML.
+  - News per player: `G.recap` entries carry the turn number `G.n`; `news()` shows those after
+    this player's last turn (`G.ends`).
+- The base for it:
   - **Every move goes through `act(pi, move)`**, for humans and bots alike: it checks the move
     against the rules and applies it, or refuses it (`{ok:false, err}`) without changing anything.
     On success it returns `{ok:true, end}`; the caller calls `endTurn()` when `end` is true.
@@ -171,6 +191,9 @@ Not yet: minimisable floating windows.
 - `window.__AUTO = true` makes every player a bot and plays a full game with no DOM
   rendering; `window.__NB` sets the number of opponents (1–4), `window.__MAP` the map,
   `window.__LV` each player's level.
+- `node test/net.js [games]` (also before pushing; must end `ALL CLEAN`): simulated players on every map
+  who see only their own messages, with dropouts, leaving, silence, a server restart, secrecy and lobby checks.
+  Real server locally: `cd server && npx wrangler dev`, then open the game with `?server=ws://localhost:8787`.
 - `node test/sim.js [games]` runs that for all six maps and each player count (bots cycle
   through easy, normal and hard), then
   checks: no script errors, game finishes, trains = start − claimed lengths, route
