@@ -27,6 +27,7 @@ name, map layout, routes, colours and artwork are all original.
 | `icon-192.png`, `icon-512.png` | App icons (drawn by `test/make-icons.ps1`) |
 | `.nojekyll` | GitHub Pages serves files as-is |
 | `test/sim.js` | Headless bot simulation and rule checks |
+| `tools/maps/` | Sources (`*.json`) and build script for the Aegean, Attica and Athens maps |
 
 Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/continental-rails/
 
@@ -63,7 +64,7 @@ Not yet: minimisable floating windows.
   image at `MAP.rbox` when `MAP.relief`, else plain land `MAP.land` with shaded mountains
   `MAP.mtn`; then borders) and `svg()` (routes and cities, rebuilt by `render()`); `fitVB` sets both viewBoxes.
   Dark mode dims the relief (`--relief` filter).
-- `MAP_SRC` holds both maps: `cities` (name → [x, y] in the map's `vb` viewBox), `routes`
+- `MAP_SRC` holds all the maps: `cities` (name → [x, y] in the map's `vb` viewBox), `routes`
   (pipe-separated `CityA CityB length colour [T] [F<n>] [~<bend>]`; `X` = grey,
   `T` = tunnel, `F2` = ferry needing 2 Locos, `~9` = curved, bent 9% of its length to the
   left of A→B; two entries between the same cities = a double route), `trains`, ticket cost range `tix`, `deck` size and number of `longs`. `useMap(k)`
