@@ -68,7 +68,7 @@ function check(G, nb) {
 }
 
 (async () => {
-  for (const ed of editions) for (const map of ['classic', 'full']) {
+  for (const ed of editions) for (const map of ['c1910', 'classic', 'full', 'aegean', 'attica', 'athens']) {
     const html = fs.readFileSync(path.join(__dirname, '..', ed, 'index.html'), 'utf8');
     const src = html.match(/<script>([\s\S]*?)<\/script>/)[1];
     for (const nb of [1, 2, 3, 4]) {
