@@ -1,0 +1,19 @@
+# The online referee: a Cloudflare Worker with one Durable Object per game room.
+# Deployed by .github/workflows/deploy-server.yml on every push to main that touches it.
+name = "continental-rails"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Takes the game's rules out of ../index.html, so they are written only once.
+[build]
+command = "node build.js"
+watch_dir = ["src", "../index.html"]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

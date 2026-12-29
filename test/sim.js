@@ -228,7 +228,8 @@ async function expert() {
   }
 }
 
-(async () => {
+module.exports = { check }; // also used by net.js
+if (require.main === module) (async () => {
   for (const ed of editions) for (const map of MAPS) {
     const html = fs.readFileSync(path.join(__dirname, '..', ed, 'index.html'), 'utf8');
     const src = html.match(/<script>([\s\S]*?)<\/script>/)[1];

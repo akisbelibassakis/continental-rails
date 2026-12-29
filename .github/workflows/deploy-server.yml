@@ -1,0 +1,30 @@
+# Puts the online game server (server/) on Cloudflare when main changes.
+# Needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+name: Deploy game server
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'server/**', '.github/workflows/deploy-server.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy-server
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the game and the online rules
+        run: |
+          node test/sim.js 5
+          node server/build.js
+          node test/net.js
+      - name: Deploy
+        working-directory: server
+        run: npx --yes wrangler@4.177.0 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
