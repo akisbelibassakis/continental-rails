@@ -3,9 +3,14 @@
 // Then it checks the groundwork for online play: every move goes through act(), which must
 // refuse illegal moves without changing anything; view(i) must hide rivals' cards, tickets
 // and the deck; and a game must replay exactly from its seed.
-// Usage: node test/sim.js [gamesPerPlayerCount]   (default 100)
+// Last, Expert: full games with a short look-ahead, and a check that it never peeks (moving the
+// hidden cards and tickets around must not change its choice).
+// Usage: node test/sim.js [gamesPerPlayerCount] [maps]   (default 100, all maps; maps are
+// comma-separated, so several can run at the same time)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const N = +process.argv[2] || 100;
+const MAPS = process.argv[3] ? process.argv[3].split(',') : ['c1910', 'classic', 'full', 'balkans', 'aegean', 'attica'];
+const EX = { rounds: [2, 2] }; // a short look-ahead keeps the Expert games quick
 // Node < 12 lacks Object.fromEntries (all current browsers have it).
 const POLYFILL = 'if(!Object.fromEntries)Object.fromEntries=e=>{const o={};for(const[k,v]of e)o[k]=v;return o};\n';
 // One game file for every screen (the old phone/ and pc/ folders only redirect).
@@ -18,7 +23,7 @@ function runGame(src, nb, map, level, seed) {
     const errors = [];
     let finished = false;
     const ctx = {
-      window: { __AUTO: true, __NB: nb, __MAP: map, __LV: Array(nb + 1).fill(level), __SEED: seed },
+      window: { __AUTO: true, __NB: nb, __MAP: map, __LV: Array.isArray(level) ? level : Array(nb + 1).fill(level), __SEED: seed, __EX: EX },
       // Bots only ever wait 0 ms in AUTO mode, so run callbacks immediately
       // instead of waiting for the ~15 ms Windows timer tick.
       document: {}, setTimeout: f => setImmediate(f), clearTimeout: () => {},
@@ -78,7 +83,7 @@ function prng(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a 
 function sandbox(src, nb, map, seed) {
   const errors = [];
   const ctx = {
-    window: { __AUTO: true, __NB: nb, __MAP: map, __SEED: seed }, document: {},
+    window: { __AUTO: true, __NB: nb, __MAP: map, __SEED: seed, __EX: EX }, document: {},
     setTimeout: () => 0, clearTimeout: () => {},
     console: { log: () => {}, error: m => errors.push(String(m)), warn: () => {} },
   };
@@ -172,7 +177,7 @@ async function groundwork() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const games = Math.max(2, Math.ceil(N / 10));
-  for (const map of ['c1910', 'classic', 'full', 'balkans', 'aegean', 'attica']) {
+  for (const map of MAPS) {
     let ok = 0, bad = 0;
     for (let g = 0; g < games; g++) {
       const nb = 1 + g % 4, seed = 1000 + g * 7919 + map.length;
@@ -189,8 +194,42 @@ async function groundwork() {
   }
 }
 
+// Expert must decide only from what it may see. Play some turns, let it choose, then move all the
+// hidden cards (rivals' hands, deck) and tickets (rivals' tickets, ticket deck) around, keeping the
+// counts, and let it choose again: same choice, and the look-ahead must leave the game untouched.
+async function noPeek(src, nb, map, seed) {
+  const { ctx, errors } = sandbox(src, nb, map, seed), G = ctx.__X.G, rnd = prng(seed), bad = [];
+  const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const turns = Math.floor(rnd() * 14) * (nb + 1) + Math.floor(rnd() * (nb + 1));
+  for (let i = 0; i < turns && !G.over; i++) { ctx.playTurnSync(G.turn, null); ctx.simNext(); }
+  if (G.over) return errors;
+  const pi = G.turn, rivals = G.players.filter((_, i) => i !== pi), rng = G.rng, before = JSON.stringify(G);
+  const a = JSON.stringify(await ctx.expertChoice(pi)); G.rng = rng;
+  if (JSON.stringify(G) !== before) bad.push('thinking ahead changed the real game');
+  const cards = [...G.deck], tix = [...G.tdeck];
+  for (const q of rivals) { for (const c in q.hand) for (let i = 0; i < q.hand[c]; i++) cards.push(c); tix.push(...q.tickets); }
+  mix(cards); mix(tix);
+  for (const q of rivals) { const n = handSum(q); for (const c in q.hand) q.hand[c] = 0; for (let i = 0; i < n; i++) q.hand[cards.pop()]++; q.tickets = tix.splice(0, q.tickets.length); }
+  G.deck = cards; G.tdeck = tix;
+  if (JSON.stringify(G) === before) bad.push('the scramble changed nothing');
+  const b = JSON.stringify(await ctx.expertChoice(pi));
+  if (a !== b) bad.push(`Expert’s choice depends on hidden cards: ${a} / ${b}`);
+  return errors.concat(bad);
+}
+async function expert() {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const peeks = Math.max(4, Math.ceil(N / 5));
+  for (const map of MAPS) {
+    let bad = 0;
+    const tell = (what, issues) => { if (issues.length) { bad++; failures++; if (bad <= 3) console.log(`  [${map} expert ${what}] ${issues.slice(0, 4).join('; ')}`); } };
+    for (const nb of [1, 2, 4]) { const { G, errors } = await runGame(src, nb, map, [3, 2, 1, 0, 2].slice(0, nb + 1), 77 + nb); tell(`${nb + 1}p`, errors.concat(G ? check(G, nb) : ['no game state'])); }
+    for (let g = 0; g < peeks; g++) tell(`no-peek ${g}`, await noPeek(src, 1 + g % 4, map, 500 + g * 31));
+    console.log(`${map.padEnd(8)} expert: 3 games, ${peeks} no-peek checks${bad ? `, ${bad} with problems` : ' clean'}`);
+  }
+}
+
 (async () => {
-  for (const ed of editions) for (const map of ['c1910', 'classic', 'full', 'balkans', 'aegean', 'attica']) {
+  for (const ed of editions) for (const map of MAPS) {
     const html = fs.readFileSync(path.join(__dirname, '..', ed, 'index.html'), 'utf8');
     const src = html.match(/<script>([\s\S]*?)<\/script>/)[1];
     for (const nb of [1, 2, 3, 4]) {
@@ -205,6 +244,7 @@ async function groundwork() {
     }
   }
   await groundwork();
+  await expert();
   console.log(failures ? `FAILED: ${failures} game(s) with problems` : 'ALL CLEAN');
   process.exit(failures ? 1 : 0);
 })().catch(e => { console.log('FAILED: the test itself crashed\n' + (e && e.stack || e)); process.exit(1); });

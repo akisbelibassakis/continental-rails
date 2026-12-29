@@ -27,7 +27,7 @@ name, map layout, routes, colours and artwork are all original.
 | `icon-192.png`, `icon-512.png` | App icons (drawn by `test/make-icons.ps1`) |
 | `.nojekyll` | GitHub Pages serves files as-is |
 | `test/sim.js` | Headless bot simulation and rule checks |
-| `test/levels.js` | Bot level check: hard/easy against normal on every map |
+| `test/levels.js` | Bot level check: hard/easy against normal on every map; `node test/levels.js 20 all expert` for Expert |
 | `tools/maps/` | Sources (`*.json`) and build script for the Classic 1910, Balkans, Aegean and Attica maps |
 
 Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/continental-rails/
@@ -140,8 +140,21 @@ Not yet: minimisable floating windows.
   it draws new ones only with 16+ trains, otherwise builds routes of 4+). Check strength with
   `node test/levels.js`: Hard beats Normal in about 58–70% of 2-player games. Tried and
   rejected (weaker in tests): blocking rivals' visible links, choosing tickets by points per
-  train, drawing tickets earlier. Their moves play out step by step, with a
-  Speed up option. They build stations only when a ticket is blocked.
+  train, drawing tickets earlier. Also no stronger: saving colours needed elsewhere on grey
+  routes, aiming spare routes at the longest line, spending big hands early, grabbing 6–8-train routes.
+  Their moves play out step by step, with a Speed up option. They build stations only when a ticket is blocked.
+- A bot's turn is a plan, `botPlan(pi, force)`: a generator yielding moves (with their on-screen
+  message and wait) and sent back each `act()` result. `botTurn` plays it on screen;
+  `playTurnSync` + `simNext` run it instantly.
+- Level 3, Expert (`expertChoice`): Hard's rules plus look-ahead. For its own planned move, drawing,
+  new tickets and up to 8 claims it plays the rest of the game out (`rollout`, every seat as Hard)
+  on the same dealt games, drops weak options after each round (`EXPERT.rounds`) and leaves its own
+  move only for a gain clearly above chance (without that rule it played worse than Hard). It never
+  peeks: `redeal` deals everything it can't see again at random, and `test/sim.js` checks the choice
+  doesn't change when the hidden cards move. On screen it yields to the browser and stops after
+  about `EXPERT.ms`, so only `__AUTO` games replay exactly from a seed. In tests: beats Hard in about 74%
+  of 2-player games, Normal in about 83%; wins about 43% against two Hards (equal would be 33%).
+- `reach()` is the route search (cities by number, `CN`/`ADN` from `buildAdj`) behind `path()`; look-ahead speed depends on it.
 - Saved game: `saveGame()` stores `G` (plus `G.map`) in localStorage `cr-save` at the start of
   every turn and after the starting tickets are kept; the start screen then shows **Continue
   game** (map, players, score, trains, age). `continueGame()` restores it and lets a bot replay
@@ -176,10 +189,11 @@ Not yet: minimisable floating windows.
   checks: no script errors, game finishes, trains = start − claimed lengths, route
   score matches `PTS`, 110 cards in total, ≤3 stations, no two stations in one city,
   ≥2 tickets kept, double-route rule respected, no long ticket back in the deck, no ticket
-  held twice or both held and in the deck. Then, per map, it plays random-move games where every
+  held twice or both held and in the deck. `node test/sim.js 50 full,classic` runs only those maps
+  (run maps in parallel to save time). Then, per map, it plays random-move games where every
   seat moves through `act()` (many moves refused), checking after moves that refused moves change
   nothing, known-illegal moves are refused, `view()` leaks nothing and the cards still add up to
-  110; and that a seed replays the same bot game. The harness polyfills `Object.fromEntries` for old Node versions.
+  110; and that a seed replays the same bot game. Last, Expert games and the no-peek check. The harness polyfills `Object.fromEntries` for old Node versions.
 - For screenshots use the browser preview (or Playwright).
 
 ## Later (only when asked)
