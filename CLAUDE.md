@@ -85,7 +85,23 @@ Not yet: minimisable floating windows.
   viewBox so the spare space shows more real sea and coast (and above/below on wide
   screens); upright screens keep plain bars above and below. `XY(n)` and `VW()` give a
   city's position and the board width.
-- `G` holds the whole game state; `render()` redraws everything from it.
+- `G` holds the whole shared game state; `render()` redraws everything from it. What only this
+  screen shows (selected route, lit cities, hint, station mode, bot animation text, picking the
+  starting tickets) lives in `UI` (`resetUI()`), never in `G` and never saved.
+- Groundwork for online play (planned: Cloudflare Worker as referee, live games with friends first):
+  - **Every move goes through `act(pi, move)`**, for humans and bots alike: it checks the move
+    against the rules and applies it, or refuses it (`{ok:false, err}`) without changing anything.
+    On success it returns `{ok:true, end}`; the caller calls `endTurn()` when `end` is true.
+    Moves: `start` (keep ≥2 of `p.start`), `face`/`deck`, `claim` (a tunnel stops at `G.tun`
+    until `tunnel` go/back out), `station`, `tix` (offer in `G.offer`) then `keep` (≥1), `pass`.
+  - `ME` is the seat this screen plays (0 for now). UI code uses `ME`/`me()`, never seat 0.
+  - Log lines name players with placeholders `pn(i)` and `vb(i,'are','is')`; `tx()` turns them
+    into text, showing "You" for `ME`. Display log text through `tx()`.
+  - Seeded randomness: `rnd()` (mulberry32, state `G.rng`, start `G.seed`) for every shuffle and
+    bot choice; never `Math.random` in game code. A game replays exactly from its seed (`__SEED`).
+  - `view(pi)` is what player `pi` may see: own hand/tickets/offer; rivals' card and ticket counts
+    only (`cards`, `ntix`; tickets shown once the game is over); deck sizes; no seed. `hc(p)` and
+    `nt(p)` count cards/tickets from either form.
 - `geo(r)` turns a route into a quadratic curve (straight when the bend is 0), offset for
   double tracks and trimmed at the cities; dashes, train cars, ferry dots and the tap area
   all follow it. Bends were chosen once by a script: a curve only where it never crosses
@@ -154,7 +170,10 @@ Not yet: minimisable floating windows.
   checks: no script errors, game finishes, trains = start − claimed lengths, route
   score matches `PTS`, 110 cards in total, ≤3 stations, no two stations in one city,
   ≥2 tickets kept, double-route rule respected, no long ticket back in the deck, no ticket
-  held twice or both held and in the deck. The harness polyfills `Object.fromEntries` for old Node versions.
+  held twice or both held and in the deck. Then, per map, it plays random-move games where every
+  seat moves through `act()` (many moves refused), checking after moves that refused moves change
+  nothing, known-illegal moves are refused, `view()` leaks nothing and the cards still add up to
+  110; and that a seed replays the same bot game. The harness polyfills `Object.fromEntries` for old Node versions.
 - For screenshots use the browser preview (or Playwright).
 
 ## Later (only when asked)
