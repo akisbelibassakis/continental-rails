@@ -31,13 +31,25 @@ name, map layout, routes, colours and artwork are all original.
 Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/continental-rails/
 
 ### Current state vs. the planned feature set
-Two maps, chosen on the start screen (remembered in localStorage `cr-map`):
+Five maps, chosen on the start screen (one button per `MAP_SRC` entry; remembered in
+localStorage `cr-map`):
 - **Classic**: 29 cities at their real positions (a subset of Grand Europe's, same map,
   its own `vb` window and route network), routes 1–6 (length = round((distance − 15)/26)), 30/27/24/20 trains for 2/3/4/5 players, 30 tickets, no long tickets.
 - **Grand Europe**: 53 cities from Ireland to Russia and Turkey, an original route network
   (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
   is dealt 1 long + 3 normal and keeps ≥2. Rules follow the board game's rules; the map
   and route network must stay our own design (see the first standing rule).
+- **Aegean**: 31 cities (Greece, Albania, North Macedonia, Bulgaria, Istanbul, Turkish coast),
+  56 routes (16 ferries, 7 tunnels), 36/33/29/24 trains, 30 tickets, relief background.
+- **Attica**: 40 places from Corinth and Thebes to Sounion with Salamina, Aegina and Poros,
+  73 routes (13 grey land routes, 10 ferries, 7 tunnels), 47/42/37/31 trains, 30 tickets.
+- **Athens**: 38 places of the Athens basin, Elefsina/Salamina to the Airport, 67 routes
+  (16 grey), 39/35/31/26 trains, 30 tickets.
+The three Greek maps are built from `tools/maps/*.json` by `tools/maps/build_maps.js`
+(Natural Earth 1:10m; see the usage note at its top and `maps.json` for the arguments); paste
+its output into `MAP_SRC`. Each has its own projection (plate carrée around its mid latitude):
+positions, lengths, curves (same safety rules), `rbox` (where the shared relief image sits),
+`land` (plain land for the close-up maps), `bord` and `mtn` (shaded mountains).
 Not yet: minimisable floating windows.
 
 ## How the game code works
@@ -47,8 +59,9 @@ Not yet: minimisable floating windows.
   only scaled, never warped. Country borders (`BORD_F`) are Natural Earth 1:50m vectors in
   the same projection. Every city sits exactly at its projected real position (no nudges),
   otherwise it would drift off the real coastline. Never stretch or bend the map.
-- The map is two stacked SVG layers in `#map`: `bgSvg()` (relief + borders, built once per
-  map) and `svg()` (routes and cities, rebuilt by `render()`); `fitVB` sets both viewBoxes.
+- The map is two stacked SVG layers in `#map`: `bgSvg()` (built once per map: the relief
+  image at `MAP.rbox` when `MAP.relief`, else plain land `MAP.land` with shaded mountains
+  `MAP.mtn`; then borders) and `svg()` (routes and cities, rebuilt by `render()`); `fitVB` sets both viewBoxes.
   Dark mode dims the relief (`--relief` filter).
 - `MAP_SRC` holds both maps: `cities` (name → [x, y] in the map's `vb` viewBox), `routes`
   (pipe-separated `CityA CityB length colour [T] [F<n>] [~<bend>]`; `X` = grey,
@@ -107,7 +120,7 @@ Not yet: minimisable floating windows.
 ## Testing
 - `window.__AUTO = true` makes every player a bot and plays a full game with no DOM
   rendering; `window.__NB` sets the number of opponents (1–4), `window.__MAP` the map.
-- `node test/sim.js [games]` runs that for both maps and each player count, then
+- `node test/sim.js [games]` runs that for all five maps and each player count, then
   checks: no script errors, game finishes, trains = start − claimed lengths, route
   score matches `PTS`, 110 cards in total, ≤3 stations, no two stations in one city,
   ≥2 tickets kept, double-route rule respected, no long ticket back in the deck, no ticket
