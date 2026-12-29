@@ -245,9 +245,9 @@ const TUT=[
 ['mapWrap','The map','Each route needs matching cards: one card per segment, in the route’s colour. Grey routes take any single colour. Drag to move around and pinch to zoom. The Zoom button jumps between filling the screen, the whole map and a close-up.'],
 ['market','Draw cards','On your turn you can take 2 cards, from the 5 face-up cards or blind from the deck. Rainbow Locos are wild, but taking a face-up Loco uses your whole draw.'],
 ['hand','Your hand','Your cards are counted here by colour, just under the face-up cards. Locos can stand in for any colour.'],
-['mapWrap','Claim a route','Instead of drawing, tap a route and pay for it. You score at once: 1, 2, 4, 7, 10 or 15 points for lengths 1 to 6 (18 and 21 for the 7- and 8-train routes of Grand Europe). Two tracks side by side are a double route: with 2 or 3 players only one of them can be used.'],
+['mapWrap','Claim a route','Instead of drawing, tap a route and pay for it; the lit ones are short routes, easy to start with. You score at once: 1, 2, 4, 7, 10 or 15 points for lengths 1 to 6, and 18 or 21 for the longest routes (7 and 8). Two tracks side by side are a double route: with 2 or 3 players only one of them can be used.'],
 ['tixBtn','Destination tickets','Your secret goals. Link both cities with your own trains to earn the ticket’s points. Unfinished tickets are subtracted at the end. Taking new tickets uses your turn.'],
-['mapWrap','Tunnels and ferries','Routes with a thick dark border are tunnels: 3 cards are revealed and each match costs one more card. White dots mark ferries: pay that many Locos.'],
+['mapWrap','Tunnels and ferries','The lit routes are tunnels and ferries. Routes with a thick dark border are tunnels: 3 cards are revealed and each match costs one more card. White dots mark ferries: pay that many Locos.'],
 ['stBtn','Stations','Blocked? Build a station in any free city: it costs 1, then 2, then 3 cards. At the end it lets you use one rival route from that city for your tickets. Each unused station is worth 4 points.'],
 ['hintBtn','Need help?','Tap Hint any time. It lights up the routes your tickets still need and tells you what to do next.'],
 ['ticker','News ticker','What your rivals do runs along this strip, like TV news. Tap it any time to read the whole game log.'],
@@ -516,7 +516,7 @@ const LOCO='<svg viewBox="0 0 24 16" width="26" height="18" aria-hidden="true"><
 function continueGame(){const s=savedGame();if(!s)return showCont();$('start').style.display='none';useMap(s.G.map);G=s.G;NB=G.players.length-1;buildAdj();ticker.html=null;
  setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();toast('Welcome back! Your game continues.');if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY+600)}
 function showStart(){closeTut();showCont();$('toast').classList.remove('open');$('start').style.display='flex'}
-function begin(t){if(savedGame()&&!confirm('Start a new game? Your saved game will be replaced.'))return;clearSave();$('start').style.display='none';useMap(MK);newGame(NB);G.map=MK;ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));if(ZM!=='whole'&&!t)setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);if(t)tutorial(askStart);else askStart()}
+function begin(t){if(savedGame()&&!confirm('Start a new game? Your saved game will be replaced.'))return;clearSave();$('start').style.display='none';useMap(MK);newGame(NB);G.map=MK;ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();if(ZM!=='whole'&&!t)setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);if(t)tutorial(askStart);else askStart()}
 
 function onRoute(id){const r=G.routes[id],p=me();G.sel=id;render();
  let h=`<h3>${r.a} – ${r.b}</h3><p class="muted">${r.len} × ${r.c==='X'?'any one colour':NAME[r.c]}, worth ${PTS[r.len]} point${PTS[r.len]>1?'s':''}.${r.t?' Tunnel.':''}${r.f?` Ferry: needs ${r.f} Loco${r.f>1?'s':''}.`:''}</p>`;
@@ -554,12 +554,21 @@ function showHint(){if(!G||G.busy||G.over)return;const p=me(),need=[],bad=[];
   if(bad.length)h+=`<p class="small">Blocked: ${bad.map(t=>t.a+' → '+t.b).join(', ')}. A station in a city next to the blocking route can rescue it.</p>`}
  sheet(h,(a,el)=>{if(a==='r'){closeSheet();onRoute(+el.dataset.i)}})}
 let TI=0,TDONE=null;
-function closeTut(){document.querySelectorAll('.focus').forEach(e=>e.classList.remove('focus'));$('tut').className='';$('tutBg').classList.remove('open')}
+function closeTut(){document.querySelectorAll('.focus').forEach(e=>e.classList.remove('focus'));if(G&&G.hint&&$('tut').classList.contains('open')){G.hint=null;render()}$('tut').className='';$('tutBg').classList.remove('open')}
 function tutorial(done){TI=0;TDONE=done||null;showTut()}
+// map steps light up example routes: 'claim' = short routes, 'tf' = tunnels and ferries
+const TUTR={4:r=>r.len<=2&&!r.t&&!r.f,6:r=>r.t||r.f>0};
 function showTut(){document.querySelectorAll('.focus').forEach(e=>e.classList.remove('focus'));const[id,t,b]=TUT[TI],el=id&&$(id);
- $('tutBg').classList.toggle('open',!el);if(el){el.classList.add('focus');el.scrollIntoView({block:'nearest'})}
- const low=el&&el.getBoundingClientRect().top>innerHeight*.4;$('tut').className='open '+(low?'top':'bot');
- $('tut').innerHTML=`<div class="muted small">${TI+1} of ${TUT.length}</div><h3>${t}</h3><p>${b}</p><div class="row"><button class="btn" data-t="skip">Skip</button><span class="sp"></span>${TI?'<button class="btn" data-t="back">Back</button>':''}<button class="btn pri" data-t="next">${TI===TUT.length-1?'Start playing':'Next'}</button></div>`}
+ if(G){const f=TUTR[TI];G.hint=f?G.routes.filter(r=>r.owner<0&&f(r)).map(r=>r.id):null;render()}
+ $('tutBg').classList.toggle('open',!el);if(el)el.classList.add('focus');
+ const tr=$('tut');tr.className='open';tr.removeAttribute('style');
+ tr.innerHTML=`<div class="muted small">${TI+1} of ${TUT.length}</div><h3>${t}</h3><p>${b}</p><div class="row"><button class="btn" data-t="skip">Skip</button><span class="sp"></span>${TI?'<button class="btn" data-t="back">Back</button>':''}<button class="btn pri" data-t="next">${TI===TUT.length-1?'Start playing':'Next'}</button></div>`;
+ // place the card where it hides least of the highlighted part (top, bottom, or a side on wide screens)
+ const W=innerWidth,H=innerHeight,cw=Math.min(W>H?420:540,W-20);tr.style.width=cw+'px';tr.style.left='0';tr.style.right='auto';tr.style.margin='0';
+ const ch=tr.offsetHeight,c=[{x:(W-cw)/2,y:12},{x:(W-cw)/2,y:H-ch-12}];
+ if(W>H)c.push({x:12,y:12},{x:W-cw-12,y:12},{x:12,y:H-ch-12},{x:W-cw-12,y:H-ch-12});
+ let best=c[0];if(el){const r=el.getBoundingClientRect(),ov=p=>Math.max(0,Math.min(r.right,p.x+cw)-Math.max(r.left,p.x))*Math.max(0,Math.min(r.bottom,p.y+ch)-Math.max(r.top,p.y));best=c.reduce((a,p)=>ov(p)<ov(a)?p:a)}else best={x:(W-cw)/2,y:(H-ch)/2};
+ tr.style.left=Math.max(10,best.x)+'px';tr.style.top=Math.max(10,best.y)+'px'}
 
 if(!AUTO){
  if(!MAP_SRC[MK])MK='c1910';
