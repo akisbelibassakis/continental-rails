@@ -32,9 +32,14 @@ name, map layout, routes, colours and artwork are all original.
 Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/continental-rails/
 
 ### Current state vs. the planned feature set
-Five maps, chosen on the start screen (one button per `MAP_SRC` entry; remembered in
-localStorage `cr-map`):
-- **Classic**: 29 cities at their real positions (a subset of Grand Europe's, same map,
+Six maps, chosen on the start screen's departures board (one row per `MAP_SRC` entry;
+remembered in localStorage `cr-map`):
+- **Classic** (`c1910`): Europe in 1910, 47 cities under their names of the time (Christiania,
+  Helsingfors, Königsberg, Lemberg, Salonica, Constantinople, Smyrna…), our own city selection
+  (not the board game's), 99 routes (11 doubles, 11 tunnels, 15 ferries), 45 trains, 40 tickets +
+  6 long. Antique look: sepia relief (`sepia`), no modern borders (`bord` empty), period empire
+  names as atlas labels (`labels`). Source `tools/maps/classic1910.json`.
+- **Western Europe** (`classic`): 29 cities at their real positions (a subset of Grand Europe's, same map,
   its own `vb` window and route network), routes 1–6 (length = round((distance − 15)/26)), 30/27/24/20 trains for 2/3/4/5 players, 30 tickets, no long tickets.
 - **Grand Europe**: 53 cities from Ireland to Russia and Turkey, an original route network
   (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
@@ -46,8 +51,9 @@ localStorage `cr-map`):
   73 routes (13 grey land routes, 10 ferries, 7 tunnels), 47/42/37/31 trains, 30 tickets.
 - **Athens**: 38 places of the Athens basin, Elefsina/Salamina to the Airport, 67 routes
   (16 grey), 39/35/31/26 trains, 30 tickets.
-The three Greek maps are built from `tools/maps/*.json` by `tools/maps/build_maps.js`
-(Natural Earth 1:10m; see the usage note at its top and `maps.json` for the arguments); paste
+The 1910 Classic and the three Greek maps are built from `tools/maps/*.json` by `tools/maps/build_maps.js`
+(Natural Earth 1:10m; see the usage note at its top, and `maps.json` / `classic1910.args.json`
+for the arguments); paste
 its output into `MAP_SRC`. Each has its own projection (plate carrée around its mid latitude):
 positions, lengths, curves (same safety rules), `rbox` (where the shared relief image sits),
 `land` (plain land for the close-up maps), `bord` and `mtn` (shaded mountains).
@@ -112,6 +118,11 @@ Not yet: minimisable floating windows.
   game** (map, players, score, trains, age). `continueGame()` restores it and lets a bot replay
   its turn if the save was taken at the start of one. Starting a new game asks before replacing
   the save; a finished game removes it. Nothing is saved in `__AUTO` runs.
+- Start screen: a railway departures board (one row per map, `SHORT` lines), the chosen map's
+  thumbnail (`thumbSvg`, drawn from its data) and description, opponents as avatars (tap one to
+  travel with that many; `cr-nb`), a tutorial switch (`cr-tut`; on by default for a first game)
+  and Board the train. A saved game shows as a Continue card with its thumbnail. Wide screens
+  put the board on the left and the details on the right.
 - UI: tutorial, Hint button, final-round pop-up, news ticker (rivals' moves, Final round
   tag), ☰ menu with How to play / Game log / Full screen (hidden when installed) / New game.
   While you choose tickets the map stays draggable and jumps to the tapped ticket; the
@@ -121,7 +132,7 @@ Not yet: minimisable floating windows.
 ## Testing
 - `window.__AUTO = true` makes every player a bot and plays a full game with no DOM
   rendering; `window.__NB` sets the number of opponents (1–4), `window.__MAP` the map.
-- `node test/sim.js [games]` runs that for all five maps and each player count, then
+- `node test/sim.js [games]` runs that for all six maps and each player count, then
   checks: no script errors, game finishes, trains = start − claimed lengths, route
   score matches `PTS`, 110 cards in total, ≤3 stations, no two stations in one city,
   ≥2 tickets kept, double-route rule respected, no long ticket back in the deck, no ticket
