@@ -172,7 +172,7 @@ async function groundwork() {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const src = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const games = Math.max(2, Math.ceil(N / 10));
-  for (const map of ['c1910', 'classic', 'full', 'aegean', 'attica', 'athens']) {
+  for (const map of ['c1910', 'classic', 'full', 'balkans', 'aegean', 'attica']) {
     let ok = 0, bad = 0;
     for (let g = 0; g < games; g++) {
       const nb = 1 + g % 4, seed = 1000 + g * 7919 + map.length;
@@ -190,7 +190,7 @@ async function groundwork() {
 }
 
 (async () => {
-  for (const ed of editions) for (const map of ['c1910', 'classic', 'full', 'aegean', 'attica', 'athens']) {
+  for (const ed of editions) for (const map of ['c1910', 'classic', 'full', 'balkans', 'aegean', 'attica']) {
     const html = fs.readFileSync(path.join(__dirname, '..', ed, 'index.html'), 'utf8');
     const src = html.match(/<script>([\s\S]*?)<\/script>/)[1];
     for (const nb of [1, 2, 3, 4]) {

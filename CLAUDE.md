@@ -28,7 +28,7 @@ name, map layout, routes, colours and artwork are all original.
 | `.nojekyll` | GitHub Pages serves files as-is |
 | `test/sim.js` | Headless bot simulation and rule checks |
 | `test/levels.js` | Bot level check: hard/easy against normal on every map |
-| `tools/maps/` | Sources (`*.json`) and build script for the Aegean, Attica and Athens maps |
+| `tools/maps/` | Sources (`*.json`) and build script for the Classic 1910, Balkans, Aegean and Attica maps |
 
 Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/continental-rails/
 
@@ -46,13 +46,16 @@ remembered in localStorage `cr-map`):
   (128 routes, double routes, routes up to 8), 45 trains each, 40 normal tickets plus 6 long tickets (★); each player
   is dealt 1 long + 3 normal and keeps ≥2. Rules follow the board game's rules; the map
   and route network must stay our own design (see the first standing rule).
+- **Balkans**: 47 cities and 101 routes (the Europe board game's counts; our own selection and
+  network): Italy from Venice to Palermo, the Balkans from Ljubljana to Bucharest and Istanbul,
+  all of Greece with Crete and the Aegean islands, and İzmir. 13 doubles, 20 ferries, 14 tunnels,
+  routes up to 8, 45 trains, 40 tickets + 6 long, relief background. Source `tools/maps/balkans.json`.
+  (Replaced the Athens-basin map, removed at the owner's request; its source is in git history.)
 - **Aegean**: 31 cities (Greece, Albania, North Macedonia, Bulgaria, Istanbul, Turkish coast),
   56 routes (16 ferries, 7 tunnels), 36/33/29/24 trains, 30 tickets, relief background.
 - **Attica**: 40 places from Corinth and Thebes to Sounion with Salamina, Aegina and Poros,
   73 routes (13 grey land routes, 10 ferries, 7 tunnels), 47/42/37/31 trains, 30 tickets.
-- **Athens**: 38 places of the Athens basin, Elefsina/Salamina to the Airport, 67 routes
-  (16 grey), 39/35/31/26 trains, 30 tickets.
-The 1910 Classic and the three Greek maps are built from `tools/maps/*.json` by `tools/maps/build_maps.js`
+The 1910 Classic, the Balkans and the two Greek maps are built from `tools/maps/*.json` by `tools/maps/build_maps.js`
 (Natural Earth 1:10m; see the usage note at its top, and `maps.json` / `classic1910.args.json`
 for the arguments); paste
 its output into `MAP_SRC`. Each has its own projection (plate carrée around its mid latitude):
