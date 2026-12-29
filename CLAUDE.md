@@ -27,6 +27,7 @@ name, map layout, routes, colours and artwork are all original.
 | `icon-192.png`, `icon-512.png` | App icons (drawn by `test/make-icons.ps1`) |
 | `.nojekyll` | GitHub Pages serves files as-is |
 | `test/sim.js` | Headless bot simulation and rule checks |
+| `test/levels.js` | Bot level check: hard/easy against normal on every map |
 | `tools/maps/` | Sources (`*.json`) and build script for the Aegean, Attica and Athens maps |
 
 Hosted on GitHub Pages from `main`, root: https://akisbelibassakis.github.io/continental-rails/
@@ -111,7 +112,13 @@ Not yet: minimisable floating windows.
     deck. Completed tickets add their value, unfinished ones subtract it. At the end every
     player's tickets are revealed (✓/✗ with points); ties go to most completed tickets, then
     the longest line.
-- 2–5 players: you plus 1–4 computer opponents (`botTurn`; Ada, Brunel, Cugnot, Diesel). Their moves play out step by step, with a
+- 2–5 players: you plus 1–4 computer opponents (`botTurn`; Ada, Brunel, Cugnot, Diesel).
+  Opponent level (start screen, `cr-level`, saved in `G.level`; `lvl(p)`): 0 easy (keeps only
+  the minimum tickets, never draws more, no stations, often draws blind, sometimes skips
+  building), 1 normal, 2 hard (tickets chosen together counting shared track with a 6-train
+  margin, routes weighted toward long high-scoring ones, builds the hardest-to-replace routes
+  first, draws the colours it lacks, tunnels only with 2 spare cards, races to the end when
+  visibly ahead). Check strength with `node test/levels.js`; Hard is a modest step up. Their moves play out step by step, with a
   Speed up option. They build stations only when a ticket is blocked.
 - Saved game: `saveGame()` stores `G` (plus `G.map`) in localStorage `cr-save` at the start of
   every turn and after the starting tickets are kept; the start screen then shows **Continue
@@ -131,8 +138,10 @@ Not yet: minimisable floating windows.
 
 ## Testing
 - `window.__AUTO = true` makes every player a bot and plays a full game with no DOM
-  rendering; `window.__NB` sets the number of opponents (1–4), `window.__MAP` the map.
-- `node test/sim.js [games]` runs that for all six maps and each player count, then
+  rendering; `window.__NB` sets the number of opponents (1–4), `window.__MAP` the map,
+  `window.__LV` each player's level.
+- `node test/sim.js [games]` runs that for all six maps and each player count (bots cycle
+  through easy, normal and hard), then
   checks: no script errors, game finishes, trains = start − claimed lengths, route
   score matches `PTS`, 110 cards in total, ≤3 stations, no two stations in one city,
   ≥2 tickets kept, double-route rule respected, no long ticket back in the deck, no ticket

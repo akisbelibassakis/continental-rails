@@ -10,12 +10,12 @@ const editions = ['.'];
 const PTS = { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21 };
 let failures = 0;
 
-function runGame(src, nb, map) {
+function runGame(src, nb, map, level) {
   return new Promise(resolve => {
     const errors = [];
     let finished = false;
     const ctx = {
-      window: { __AUTO: true, __NB: nb, __MAP: map },
+      window: { __AUTO: true, __NB: nb, __MAP: map, __LV: Array(nb + 1).fill(level) },
       // Bots only ever wait 0 ms in AUTO mode, so run callbacks immediately
       // instead of waiting for the ~15 ms Windows timer tick.
       document: {}, setTimeout: f => setImmediate(f), clearTimeout: () => {},
@@ -74,7 +74,7 @@ function check(G, nb) {
     for (const nb of [1, 2, 3, 4]) {
       let ok = 0, bad = 0, turnsLog = 0;
       for (let g = 0; g < N; g++) {
-        const { G, errors } = await runGame(src, nb, map);
+        const { G, errors } = await runGame(src, nb, map, g % 3); // easy, normal and hard bots in turn
         const issues = errors.concat(G ? check(G, nb) : ['no game state']);
         if (issues.length) { bad++; failures++; if (bad <= 3) console.log(`  [${map} ${nb + 1}p game ${g}] ${issues.join('; ')}`); }
         else { ok++; turnsLog += G.log.length; }

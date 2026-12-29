@@ -138,13 +138,19 @@ td:first-child,th:first-child{text-align:left}
 #start .av{display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;background:none;border:0;color:#f1e6cf;font:13px inherit;cursor:pointer;padding:0}
 #start .av .c{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid rgba(241,230,207,.25);background:rgba(255,255,255,.06)}
 #start .av.on .c{border-color:#ffb72b;box-shadow:0 0 0 3px rgba(255,183,43,.25)}#start .av:not(.on){opacity:.45}
+#start .lvl{display:flex;border:1.5px solid rgba(255,183,43,.5);border-radius:10px;overflow:hidden;margin-bottom:6px}
+#start .lvl button{flex:1;padding:9px 4px;background:transparent;border:0;color:#f1e6cf;font:700 14px "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+#start .lvl button+button{border-left:1.5px solid rgba(255,183,43,.5)}
+#start .lvl button.on{background:#ffb72b;color:#1d1408}
+#start .lvl button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+#start .lvd{font-size:12.5px;margin:0 0 16px}
 #start .tut{display:flex;align-items:center;gap:12px;margin-bottom:16px;cursor:pointer}#start .tut span{flex:1}#start .tut small{display:block;color:#cdd8d2;font-size:13px}
 #start .tut input{position:absolute;opacity:0;pointer-events:none}#start .tut i{width:46px;height:26px;border-radius:99px;background:rgba(241,230,207,.25);position:relative;flex:none;transition:background .2s}
 #start .tut i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
 #start .tut input:checked+i{background:#ffb72b}#start .tut input:checked+i:after{left:23px}#start .tut input:focus-visible+i{outline:2px solid #ffb72b;outline-offset:2px}
 @media (min-width:900px) and (orientation:landscape){
- #start .box{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:32px;align-items:start;grid-template-areas:"h h" "p p" "c c" "b k" "b l" "b o" "b t" "b g"}
- #start h1{grid-area:h}#start .box>p{grid-area:p}#contBox{grid-area:c}#start .board{grid-area:b}#start .pick{grid-area:k}#start .box>.lbl{grid-area:l}#opp{grid-area:o}#start .tut{grid-area:t}#play{grid-area:g}
+ #start .box{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:32px;align-items:start;grid-template-areas:"h h" "p p" "c c" "b k" "b l" "b o" "b v" "b a" "b t" "b g"}
+ #start h1{grid-area:h}#start .box>p{grid-area:p}#contBox{grid-area:c}#start .board{grid-area:b}#start .pick{grid-area:k}#start .box>.lbl{grid-area:l}#opp{grid-area:o}#lvlSel{grid-area:v}#start .box>#lvlAbout{grid-area:a}#start .tut{grid-area:t}#play{grid-area:g}
 }
 #start .board-go{background:#ffb72b!important;color:#1d1408!important;font-size:17px;padding:15px}
 .rail{height:6px;margin:18px 0;background:repeating-linear-gradient(90deg,#f1e6cf 0 18px,transparent 18px 26px);opacity:.6;border-radius:3px}
@@ -196,6 +202,8 @@ td:first-child,th:first-child{text-align:left}
 <div class="pick"><div class="thumb" id="mapThumb"></div><div><b id="mapName"></b><p id="mapAbout"></p></div></div>
 <div class="lbl">Travelling with</div>
 <div id="opp" class="avs" role="group" aria-label="Opponents"></div>
+<div class="lvl" id="lvlSel" role="radiogroup" aria-label="Opponent level"><button data-l="0">Easy</button><button data-l="1">Normal</button><button data-l="2">Hard</button></div>
+<p class="lvd" id="lvlAbout"></p>
 <label class="tut"><span><b>Guided first journey</b><small>Learn the rules step by step as you play</small></span><input type="checkbox" id="tutSw" role="switch"><i></i></label>
 <button class="btn pri wide board-go" id="play">Board the train →</button>
 </div></div>
@@ -245,16 +253,17 @@ const TUT=[
 ['ticker','News ticker','What your rivals do runs along this strip, like TV news. Tap it any time to read the whole game log.'],
 ['players','The last turns','When someone has 2 or fewer trains left, everyone gets one final turn. Then tickets are scored and the longest continuous line earns 10 bonus points. Good luck!']];
 
-let G,ADJ,SH=null,NB=2,FAST=false,MK='c1910';try{MK=localStorage.getItem('cr-map')||'c1910';NB=+localStorage.getItem('cr-nb')||2}catch(e){}
+let G,ADJ,SH=null,NB=2,FAST=false,MK='c1910',LEVEL=1;try{MK=localStorage.getItem('cr-map')||'c1910';NB=+localStorage.getItem('cr-nb')||2;const l=localStorage.getItem('cr-level');if(l!==null)LEVEL=+l}catch(e){}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const me=()=>G.players[0],cur=()=>G.players[G.turn];
 const myTurn=()=>G&&!G.over&&!G.busy&&G.turn===0&&!G.players[0].isBot;
 const hc=p=>Object.values(p.hand).reduce((a,b)=>a+b,0);
 const cost=pa=>pa.reduce((s,r)=>s+r.len,0);
 function buildAdj(){ADJ={};for(const c in CITIES)ADJ[c]=[];for(const r of G.routes){ADJ[r.a].push(r);ADJ[r.b].push(r)}}
-function path(pi,a,b,ex=[]){const D={},P={},Q=new Set(Object.keys(CITIES));for(const c of Q)D[c]=1e9;D[a]=0;
+// wf: optional route weight (default its length); the hard bots weigh long routes lighter (more points per train)
+function path(pi,a,b,ex=[],wf){const D={},P={},Q=new Set(Object.keys(CITIES));for(const c of Q)D[c]=1e9;D[a]=0;
  while(Q.size){let u=null;for(const c of Q)if(u===null||D[c]<D[u])u=c;if(D[u]>=1e9||u===b)break;Q.delete(u);
-  for(const r of ADJ[u]){const bw=ex.includes(r);if(!bw&&r.owner!==pi&&!free(r,pi))continue;const v=r.a===u?r.b:r.a,w=D[u]+(r.owner===pi||bw?0:r.len);if(w<D[v]){D[v]=w;P[v]=r}}}
+  for(const r of ADJ[u]){const bw=ex.includes(r);if(!bw&&r.owner!==pi&&!free(r,pi))continue;const v=r.a===u?r.b:r.a,w=D[u]+(r.owner===pi||bw?0:wf?wf(r):r.len);if(w<D[v]){D[v]=w;P[v]=r}}}
  if(D[b]>=1e9)return null;const out=[];for(let c=b;c!==a;){const r=P[c];if(r.owner<0)out.push(r);c=r.a===c?r.b:r.a}return out}
 function conn(pi,a,b,ex=[]){const par={};const f=x=>{while(par[x]&&par[x]!==x)x=par[x];return x};
  for(const r of G.routes)if(r.owner===pi||ex.includes(r)){const x=f(r.a),y=f(r.b);if(x!==y)par[x]=y}return f(a)===f(b)}
@@ -295,7 +304,7 @@ function log(m){G.log.unshift(m);if(G.log.length>60)G.log.pop()}
 
 function newGame(nb){const n=nb+1,tr=MAP.trains[n];
  G={routes:ROUTES.map(r=>({...r,owner:-1})),deck:[],disc:[],face:[],tdeck:shuffle(MAP.pairs.map(t=>({...t}))).slice(0,MAP.deck),startTrains:tr,turn:0,draws:0,finalLeft:-1,passes:0,didAct:false,over:false,busy:false,log:[],recap:[],say:null,pick:null,sel:-1,hl:null,mode:null,last:-1,
-  players:Array.from({length:n},(_,i)=>({name:i?BOTS[i-1]:'You',isBot:i>0||AUTO,color:PCOL[i],hand:Object.fromEntries([...CC,'L'].map(c=>[c,0])),tickets:[],trains:tr,stations:[],score:0}))};
+  level:LEVEL,players:Array.from({length:n},(_,i)=>({name:i?BOTS[i-1]:'You',isBot:i>0||AUTO,...(AUTO&&window.__LV?{level:window.__LV[i]}:{}),color:PCOL[i],hand:Object.fromEntries([...CC,'L'].map(c=>[c,0])),tickets:[],trains:tr,stations:[],score:0}))};
  buildAdj();for(const c of CC)for(let i=0;i<12;i++)G.deck.push(c);for(let i=0;i<14;i++)G.deck.push('L');shuffle(G.deck);
  for(const p of G.players)for(let i=0;i<4;i++)p.hand[drawCard()]++;
  refill();
@@ -312,32 +321,54 @@ function endTurn(){if(G.over)return;const n=G.players.length,p=cur();G.passes=G.
  if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY)}
 
 // ---- bots
-function botTickets(pi,list,min){const p=G.players[pi];const sc=list.map(t=>{const pa=path(pi,t.a,t.b);return{t,c:pa?cost(pa):999}}).sort((a,b)=>(a.t.long&&a.c<=24?a.c*.5:a.c)-(b.t.long&&b.c<=24?b.c*.5:b.c));
+// Opponent level: 0 easy, 1 normal, 2 hard (G.level; a player's own .level wins, used by the tests).
+const lvl=p=>p.level!=null?p.level:G.level!=null?G.level:1;
+function botTickets(pi,list,min){const p=G.players[pi],lv=lvl(p);
+ if(lv!==1){let pool=list.slice(),keep=[],ex=[],budget=p.trains-(lv===2?6:4);
+  // easy: just the cheapest it must keep; hard: one at a time, counting track shared with tickets already kept
+  while(pool.length){const sc=pool.map(t=>{const pa=path(pi,t.a,t.b,ex);return{t,pa,c:pa?cost(pa.filter(r=>!ex.includes(r))):999}}).sort((a,b)=>a.c-b.c),s=sc[0];
+   if(keep.length<min||(lv===2&&s.c<=budget)){keep.push(s.t);if(s.pa)ex.push(...s.pa);budget-=s.c;pool=pool.filter(t=>t!==s.t)}else break}
+  for(const t of pool)if(!t.long)G.tdeck.push(t);
+  p.tickets.push(...keep);G.didAct=true;if(G.log)log(`${p.name} kept ${keep.length} ticket${keep.length>1?'s':''}.`);return}
+ const sc=list.map(t=>{const pa=path(pi,t.a,t.b);return{t,c:pa?cost(pa):999}}).sort((a,b)=>(a.t.long&&a.c<=24?a.c*.5:a.c)-(b.t.long&&b.c<=24?b.c*.5:b.c));
  let budget=p.trains-4;const keep=[];for(const s of sc){if(keep.length<min||s.c<=budget){keep.push(s.t);budget-=s.c}else if(!s.t.long)G.tdeck.push(s.t)}
  p.tickets.push(...keep);G.didAct=true;if(G.log)log(`${p.name} kept ${keep.length} ticket${keep.length>1?'s':''}.`)}
 function pickOpt(p,r,o){return o.slice().sort((a,b)=>(a==='L'?99:Math.max(r.f,r.len-p.hand[a]))-(b==='L'?99:Math.max(r.f,r.len-p.hand[b]))||p.hand[b]-p.hand[a])[0]}
 const sleep=ms=>new Promise(r=>setTimeout(r,AUTO?0:ms*(FAST?.35:1)));
 function say(m){G.say=m;render()}
-async function botTurn(pi){if(!G||G.over||G.turn!==pi)return;const g=G,p=G.players[pi],ok=()=>G===g&&!G.over;G.didAct=false;G.last=-1;
+async function botTurn(pi){if(!G||G.over||G.turn!==pi)return;const g=G,p=G.players[pi],ok=()=>G===g&&!G.over,lv=lvl(p);G.didAct=false;G.last=-1;
  say(`${p.name} is thinking…`);await sleep(800);if(!ok())return;
  const exS=G.routes.filter(r=>r.owner>=0&&r.owner!==pi&&p.stations.some(s=>r.a===s||r.b===s));
- const need=[],blocked=[];for(const t of p.tickets){if(conn(pi,t.a,t.b,exS))continue;const pa=path(pi,t.a,t.b,exS);if(!pa){blocked.push(t);continue}if(cost(pa)<=p.trains)for(const r of pa)if(!need.includes(r))need.push(r)}
+ const wf=lv===2?r=>r.len*(1.5-.22*PTS[r.len]/r.len):undefined;
+ const need=[],blocked=[];for(const t of p.tickets){if(conn(pi,t.a,t.b,exS))continue;const pa=path(pi,t.a,t.b,exS,wf);if(!pa){blocked.push(t);continue}if(cost(pa)<=p.trains)for(const r of pa)if(!need.includes(r))need.push(r)}
  const note=m=>{log(m);G.recap.push(m)};
- if(blocked.length&&p.stations.length<3){const k=p.stations.length+1,col=[...CC,'L'].filter(c=>c==='L'?p.hand.L>=k:p.hand[c]>0&&canSpend(p,c,k)).sort((a,b)=>(a==='L')-(b==='L')||p.hand[b]-p.hand[a])[0];
+ if(lv>0&&blocked.length&&p.stations.length<3){const k=p.stations.length+1,col=[...CC,'L'].filter(c=>c==='L'?p.hand.L>=k:p.hand[c]>0&&canSpend(p,c,k)).sort((a,b)=>(a==='L')-(b==='L')||p.hand[b]-p.hand[a])[0];
   if(col){let best=null;for(const t of blocked.filter(t=>t.v>4).sort((a,b)=>b.v-a.v)){for(const c in CITIES){if(G.players.some(q=>q.stations.includes(c)))continue;for(const r of ADJ[c]){if(r.owner<0||r.owner===pi)continue;const pa=path(pi,t.a,t.b,[...exS,r]);if(pa){const v=cost(pa);if(v<=p.trains&&(!best||v<best.v))best={c,v}}}}if(best)break}
    if(best){const hl=G.hl;G.hl=[best.c];say(`${p.name} is building a station in ${best.c}…`);await sleep(1500);if(!ok())return;G.hl=hl;spend(p,col,k);p.stations.push(best.c);G.didAct=true;note(`${p.name} built a station in ${best.c}.`);say(G.log[0]);await sleep(1400);return ok()&&endTurn()}}}
- const tryClaim=async list=>{for(const r of list.filter(r=>free(r,pi)&&r.len<=p.trains).sort((x,y)=>y.len-x.len)){const o=payOpts(p,r);if(!o.length)continue;const c=pickOpt(p,r,o);
+ const tryClaim=async(list,keepOrder)=>{const L=list.filter(r=>free(r,pi)&&r.len<=p.trains);if(!keepOrder)L.sort((x,y)=>y.len-x.len);for(const r of L){const o=payOpts(p,r);if(!o.length)continue;const c=pickOpt(p,r,o);if(lv===2&&r.t&&!canSpend(p,c,r.len+2,r.f))continue;
    G.sel=r.id;say(`${p.name} is building ${r.a} – ${r.b}${r.t?' (a tunnel)':''}…`);await sleep(1400);if(!ok())return true;G.sel=-1;
    if(r.t){const{cards,extra}=reveal(c);say(`Tunnel check: revealed ${cards.map(x=>NAME[x]).join(', ')||'nothing'}. ${extra?extra+' extra card'+(extra>1?'s':'')+' needed.':'No extra cost.'}`);await sleep(1800);if(!ok())return true;
     if(!canSpend(p,c,r.len+extra,r.f)){note(`${p.name} tried the ${r.a}–${r.b} tunnel and backed out.`);G.didAct=true;say(G.log[0]);await sleep(1200);return true}claim(pi,r,c,r.len+extra)}
    else claim(pi,r,c,r.len);
    G.recap.push(G.log[0]);say(G.log[0]);await sleep(1500);return true}return false};
- if(await tryClaim(need))return ok()&&endTurn();
- if(!need.length&&p.trains>=12&&G.tdeck.length){say(`${p.name} is taking new destination tickets…`);await sleep(1400);if(!ok())return;botTickets(pi,G.tdeck.splice(0,3),1);G.recap.push(G.log[0]);say(G.log[0]);await sleep(1000);return ok()&&endTurn()}
- if((!need.length||p.trains<=6)&&await tryClaim(G.routes.filter(r=>r.len>=(p.trains<=6||!G.tdeck.length?1:3))))return ok()&&endTurn();
+ // hard: build first the routes that would be hardest to replace (biggest detour if a rival took them)
+ let order=need,keepOrder=false;
+ if(lv===2&&need.length>1){const dt=new Map();for(const r of need){const was=r.owner;r.owner=-2;let d=0;for(const t of p.tickets){if(conn(pi,t.a,t.b,exS))continue;const a=path(pi,t.a,t.b,exS);d+=a?cost(a):30}r.owner=was;dt.set(r,d)}order=need.slice().sort((x,y)=>dt.get(y)+y.len-dt.get(x)-x.len);keepOrder=true}
+ if(lv===0){order=need.slice().sort(()=>Math.random()-.5);keepOrder=true}
+ if(!(lv===0&&Math.random()<.4)&&await tryClaim(order,keepOrder))return ok()&&endTurn();
+ if((lv===2?!need.length&&p.trains>=12:lv===1&&!need.length&&p.trains>=12)&&G.tdeck.length){say(`${p.name} is taking new destination tickets…`);await sleep(1400);if(!ok())return;botTickets(pi,G.tdeck.splice(0,3),1);G.recap.push(G.log[0]);say(G.log[0]);await sleep(1000);return ok()&&endTurn()}
+ // hard: when ahead on what it can see (its points and finished tickets vs rivals' points), race to the end
+ const mine=p.score+p.tickets.reduce((t,k)=>t+(conn(pi,k.a,k.b,exS)?k.v:0),0),rival=Math.max(...G.players.filter(q=>q!==p).map(q=>q.score)),race=lv===2&&!need.length&&p.trains<=15&&mine>rival+10;
+ const fill=lv===0?p.trains<=3:lv===1?!need.length||p.trains<=6:!need.length&&(p.trains<=6||race)||p.trains<=6||G.finalLeft>0;
+ if(fill&&await tryClaim(G.routes.filter(r=>r.len>=(p.trains<=6||!G.tdeck.length||lv===0?1:3))))return ok()&&endTurn();
  if(!ok())return;
  const want=new Set(need.filter(r=>r.c!=='X').map(r=>r.c));if(need.some(r=>r.c==='X')||!want.size)want.add(CC.slice().sort((a,b)=>p.hand[b]-p.hand[a])[0]);
- const got=[];for(let k=0;k<2;k++){let i=G.face.findIndex(c=>want.has(c));if(i<0&&k===0&&need.some(r=>r.f))i=G.face.indexOf('L');
+ // hard: what is it most short of? (per colour, after Locos), and does it need Locos?
+ const short={};let lacks=0,locoNeed=0;if(lv===2)for(const r of need){const c=r.c==='X'?CC.slice().sort((a,b)=>p.hand[b]-p.hand[a])[0]:r.c,d=Math.max(0,r.len-p.hand[c]-p.hand.L);short[c]=(short[c]||0)+d;lacks+=d;locoNeed+=r.f}
+ const blind=lv===0&&Math.random()<.4;
+ const got=[];for(let k=0;k<2;k++){let i=blind?-1:G.face.findIndex(c=>want.has(c));
+  if(lv===2){const best=G.face.map((c,j)=>({j,v:c==='L'?-1:short[c]||0})).sort((a,b)=>b.v-a.v)[0];i=best&&best.v>0?best.j:-1;if(k===0&&locoNeed>p.hand.L&&G.face.includes('L'))i=G.face.indexOf('L')}
+  else if(!blind&&i<0&&k===0&&need.some(r=>r.f))i=G.face.indexOf('L');
   if(i<0&&!(G.deck.length+G.disc.length))break;
   G.pick=i>=0?i:'d';say(i>=0?`${p.name} takes the face-up ${NAME[G.face[i]]} card…`:`${p.name} draws a card from the deck…`);await sleep(1100);if(!ok())return;G.pick=null;
   let c;if(i>=0){c=takeFace(pi,i);got.push(NAME[c])}else{c=takeDeck(pi);if(!c)break;got.push('a deck card')}G.didAct=true;render();if(i>=0&&c==='L')break}
@@ -474,7 +505,7 @@ function saveGame(){if(AUTO||!G||G.over||G.busy)return;try{localStorage.setItem(
 function clearSave(){try{localStorage.removeItem(SAVE)}catch(e){}}
 function savedGame(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v===1&&s.G&&!s.G.over&&MAP_SRC[s.G.map]?s:null}catch(e){return null}}
 function showCont(){const s=savedGame();$('contBox').hidden=!s;if(!s)return;const g=s.G,me0=g.players[0],min=Math.round((Date.now()-s.t)/60000),ago=min<1?'just now':min<60?min+' min ago':min<1440?Math.round(min/60)+' h ago':Math.round(min/1440)+' days ago';
- $('contInfo').textContent=`${MAP_SRC[g.map].name} · ${g.players.length} players · your score ${me0.score} · ${me0.trains} trains left · saved ${ago}`;$('contThumb').innerHTML=thumbSvg(g.map)}
+ $('contInfo').textContent=`${MAP_SRC[g.map].name} · ${g.players.length} players · ${['easy','normal','hard'][g.level!=null?g.level:1]} · your score ${me0.score} · ${me0.trains} trains left · saved ${ago}`;$('contThumb').innerHTML=thumbSvg(g.map)}
 // A small picture of a map for the start screen, drawn from its own data.
 function thumbSvg(k){const m=MAP_SRC[k],[x0,y0,w,h]=m.vb,C=m.cities;let s=`<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
  if(m.relief)s+=`<image href="${RELIEF}" x="${m.rbox[0]}" y="${m.rbox[1]}" width="${m.rbox[2]}" height="${m.rbox[3]}" preserveAspectRatio="none"${m.sepia?' style="filter:sepia(.55) saturate(.75)"':''}/>`;
@@ -538,6 +569,9 @@ if(!AUTO){
  try{$('tutSw').checked=localStorage.getItem('cr-tut')!=='0'&&!localStorage.getItem('cr-save')}catch(_){$('tutSw').checked=true}
  const showMapSel=()=>{for(const x of $('mapSel').children){x.classList.toggle('on',x.dataset.m===MK);x.setAttribute('aria-selected',x.dataset.m===MK)}$('mapName').textContent=MAP_SRC[MK].name;$('mapAbout').textContent=MAP_SRC[MK].about+(MAP_SRC[MK].longs?'. You start with one long ticket (★).':'.');$('mapThumb').innerHTML=thumbSvg(MK)};showMapSel();
  $('mapSel').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;MK=b.dataset.m;try{localStorage.setItem('cr-map',MK)}catch(_){}showMapSel()};
+ const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals plan together, favour high-scoring long routes, play tunnels safely and race to the end when ahead.'];
+ const drawLvl=()=>{for(const b of $('lvlSel').children){const on=+b.dataset.l===LEVEL;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.setAttribute('role','radio')}$('lvlAbout').textContent=LVD[LEVEL]};drawLvl();
+ $('lvlSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LEVEL=+b.dataset.l;try{localStorage.setItem('cr-level',LEVEL)}catch(_){}drawLvl()};
  $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
  $('cont').onclick=continueGame;showCont();
  $('play').onclick=()=>{const t=$('tutSw').checked;try{localStorage.setItem('cr-tut',t?'1':'0')}catch(_){}begin(t)};
