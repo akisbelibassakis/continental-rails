@@ -147,6 +147,13 @@ td:first-child,th:first-child{text-align:left}
 #start .tut{display:flex;align-items:center;gap:12px;margin-bottom:16px;cursor:pointer}#start .tut span{flex:1}#start .tut small{display:block;color:#cdd8d2;font-size:13px}
 #start .tut input{position:absolute;opacity:0;pointer-events:none}#start .tut i{width:46px;height:26px;border-radius:99px;background:rgba(241,230,207,.25);position:relative;flex:none;transition:background .2s}
 #start .tut i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+#start .prac{width:100%;background:rgba(255,183,43,.08);border:1.5px solid rgba(255,183,43,.55);border-radius:12px;padding:11px 14px;color:inherit;text-align:left;font:inherit}
+#start .prac:hover{background:rgba(255,183,43,.16)}#start .prac:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#start .prac i{width:auto;height:auto;background:none;font-style:normal;font-size:26px;color:#ffb72b}#start .prac i:after{display:none}
+#start .prac em{font-style:normal;font-size:11.5px;font-weight:700;background:#ffb72b;color:#1d1408;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.pulse{animation:pulse 1.1s ease-in-out infinite;outline:3px solid var(--accent);outline-offset:2px}
+#tut.shake{animation:shake .45s}@keyframes shake{20%,60%{translate:-9px 0}40%,80%{translate:9px 0}}
+@keyframes pulse{50%{outline-color:transparent;transform:scale(1.06)}}
 #start .tut input:checked+i{background:#ffb72b}#start .tut input:checked+i:after{left:23px}#start .tut input:focus-visible+i{outline:2px solid #ffb72b;outline-offset:2px}
 @media (min-width:900px) and (orientation:landscape){
  #start .box{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:32px;align-items:start;grid-template-areas:"h h" "p p" "c c" "b k" "b l" "b o" "b v" "b a" "b t" "b g"}
@@ -204,7 +211,7 @@ td:first-child,th:first-child{text-align:left}
 <div id="opp" class="avs" role="group" aria-label="Opponents"></div>
 <div class="lvl" id="lvlSel" role="radiogroup" aria-label="Opponent level"><button data-l="0">Easy</button><button data-l="1">Normal</button><button data-l="2">Hard</button></div>
 <p class="lvd" id="lvlAbout"></p>
-<label class="tut"><span><b>Guided first journey</b><small>Learn the rules step by step as you play</small></span><input type="checkbox" id="tutSw" role="switch"><i></i></label>
+<button class="tut prac" id="pracBtn" type="button"><span><b>Practice run <em id="pracNew">New here? Start with this</em></b><small>Two minutes: finish your first ticket, step by step</small></span><i aria-hidden="true">›</i></button>
 <button class="btn pri wide board-go" id="play">Board the train →</button>
 </div></div>
 <script>
@@ -318,7 +325,7 @@ function endTurn(){if(G.over)return;const n=G.players.length,p=cur();G.passes=G.
  else if(p.trains<=2){G.finalLeft=n;log(`${G.turn?p.name+' is':'You are'} down to ${p.trains} trains. Everyone gets one last turn!`);finalPopup(p)}
  if(G.passes>=n*2)return gameOver();
  if(G.turn===0)G.recap=[];G.turn=(G.turn+1)%n;G.draws=0;G.hint=null;G.say=null;G.pick=null;G.didAct=false;G.mode=null;render();saveGame();
- if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY)}
+ if(cur().isBot)setTimeout(()=>PR?prRival():botTurn(G.turn),DELAY);else turnTips()}
 
 // ---- bots
 // Opponent level: 0 easy, 1 normal, 2 hard (G.level; a player's own .level wins, used by the tests).
@@ -390,7 +397,7 @@ function gameOver(){G.over=true;if(!AUTO)clearSave();const rs=G.players.map((p,i
  <button class="btn pri wide" data-a="new">Play again</button>`,a=>{closeSheet();if(a==='new')showStart()},null,false)}
 
 // ---- UI
-function toast(m){if(AUTO)return;const t=$('toast');t.textContent=m;t.classList.add('open');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('open'),2200)}
+function toast(m){if(AUTO)return;const t=$('toast');t.textContent=m;{const tr=$('tut'),r=tr.classList.contains('open')&&tr.getBoundingClientRect();t.style.top=r&&r.top<140?(r.bottom+10)+'px':''}t.classList.add('open');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('open'),2200)}
 // Pop-up windows can be dragged by the bar at the top; the position is kept while
 // the window stays open (so redraws, e.g. ticking tickets, don't make it jump).
 let SDX=0,SDY=0;
@@ -443,6 +450,7 @@ function render(){if(AUTO||!G)return;const mt=myTurn();
  {const m=$('map');if(m.dataset.map!==MAP.name){m.innerHTML=bgSvg()+'<svg></svg>';m.dataset.map=MAP.name}m.lastElementChild.outerHTML=svg();fitVB()}$('map').classList.toggle('st',G.mode==='station');
  $('market').innerHTML=G.face.map((c,i)=>cardEl(c,`data-f="${i}" ${!mt||G.mode||(c==='L'&&G.draws)?'disabled':''} aria-label="Take ${NAME[c]}"`)).join('')+`<button class="card deck" data-f="d" ${!mt||G.mode||!(G.deck.length+G.disc.length)?'disabled':''} aria-label="Draw from deck">${G.deck.length+G.disc.length}</button>`;
  if(G.pick!=null){const b=$('market').querySelector(`[data-f="${G.pick}"]`);if(b)b.classList.add('pick')}
+ if(PR&&myTurn()){const w=PSTEPS[PR.step].want||'';const f=w==='deck'?'d':w.startsWith('face:')?G.face.indexOf(w.slice(5)):-1;const b=f!==-1&&$('market').querySelector(`[data-f="${f}"]`);if(b)b.classList.add('pulse')}
  const h=me().hand;$('hand').innerHTML=[...CC,'L'].map(c=>`<div class="chip${c==='L'?' loco':''}${h[c]?'':' z'}" style="background:${COL[c]||''};color:${fg(c)}" title="${NAME[c]}">${h[c]}</div>`).join('');
  $('tixList').innerHTML=me().tickets.map(t=>{const ok=conn(0,t.a,t.b),on=G.hl&&G.hl[0]===t.a&&G.hl[1]===t.b;return`<button class="tk${ok?' ok':''}${on?' on':''}" data-x="${t.a}|${t.b}"><span>${ok?'✓ ':''}${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`}).join('')||'<p class="muted small">No tickets yet.</p>';
  const t=me().tickets;$('tixBtn').textContent=`Tickets ${t.filter(x=>conn(0,x.a,x.b)).length}/${t.length}`;
@@ -497,11 +505,11 @@ function chooseTickets(list,min,done){const pick=new Set(list.map((_,i)=>i));
  const draw=()=>sheet(`<div class="tsel"><h3>Choose destination tickets</h3><p class="muted">Keep at least ${min}. Unfinished ones count against you.${list.some(t=>t.long)?' A long ticket (★) you don’t keep leaves the game.':''} Tap one to find it on the map. Drag the bar on top to move this window.</p>${list.map((t,i)=>`<button class="tk${pick.has(i)?' on':''}" data-a="t" data-i="${i}"><span>${pick.has(i)?'☑':'☐'} ${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`).join('')}<button class="btn pri wide" data-a="ok" ${pick.size<min?'disabled':''}>Keep ${pick.size} ticket${pick.size===1?'':'s'}</button></div>`,
   (a,el)=>{if(a==='t'){const i=+el.dataset.i;pick.has(i)?pick.delete(i):pick.add(i);G.hl=[list[i].a,list[i].b];render();draw();focusCities(G.hl)}
    else if(a==='ok'&&pick.size>=min){closeSheet();const keep=list.filter((_,i)=>pick.has(i));me().tickets.push(...keep);G.tdeck.push(...list.filter((t,i)=>!pick.has(i)&&!t.long));G.hl=null;done(keep)}},null,true,true);draw()}
-function askStart(){G.busy=true;render();chooseTickets(me().start,2,()=>{G.busy=false;log('You kept your tickets. Your move!');render();saveGame()})}
+function askStart(){G.busy=true;render();chooseTickets(me().start,2,()=>{G.busy=false;log('You kept your tickets. Your move!');render();saveGame();turnTips()})}
 // The game in progress is saved on this device at the start of every turn, so it can be
 // continued from the start screen. A finished game removes the save.
 const SAVE='cr-save';
-function saveGame(){if(AUTO||!G||G.over||G.busy)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),G}))}catch(e){}}
+function saveGame(){if(AUTO||!G||G.over||G.busy||G.practice)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),G}))}catch(e){}}
 function clearSave(){try{localStorage.removeItem(SAVE)}catch(e){}}
 function savedGame(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v===1&&s.G&&!s.G.over&&MAP_SRC[s.G.map]?s:null}catch(e){return null}}
 function showCont(){const s=savedGame();$('contBox').hidden=!s;if(!s)return;const g=s.G,me0=g.players[0],min=Math.round((Date.now()-s.t)/60000),ago=min<1?'just now':min<60?min+' min ago':min<1440?Math.round(min/60)+' h ago':Math.round(min/1440)+' days ago';
@@ -513,12 +521,12 @@ function thumbSvg(k){const m=MAP_SRC[k],[x0,y0,w,h]=m.vb,C=m.cities;let s=`<svg 
  for(const r of m.routes.split('|')){const t=r.split(' '),A=C[t[0]],B=C[t[1]];s+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${COL[t[3]]}" stroke-width="${(w/110).toFixed(1)}" stroke-linecap="round"/>`}
  for(const n in C)s+=`<circle cx="${C[n][0]}" cy="${C[n][1]}" r="${(w/150).toFixed(1)}" fill="#fff" stroke="#1c2a33" stroke-width="${(w/400).toFixed(1)}"/>`;return s+'</svg>'}
 const LOCO='<svg viewBox="0 0 24 16" width="26" height="18" aria-hidden="true"><path d="M2 3h11v7H2zM13 6h5l3 4v3H2v-3h11z" fill="currentColor"/><circle cx="6" cy="13.5" r="2" fill="#1f3d36" stroke="currentColor" stroke-width="1.2"/><circle cx="16" cy="13.5" r="2" fill="#1f3d36" stroke="currentColor" stroke-width="1.2"/><rect x="4" y="4.5" width="3" height="3" fill="#1f3d36"/></svg>';
-function continueGame(){const s=savedGame();if(!s)return showCont();$('start').style.display='none';useMap(s.G.map);G=s.G;NB=G.players.length-1;buildAdj();ticker.html=null;
+function continueGame(){PR=null;closeTut();const s=savedGame();if(!s)return showCont();$('start').style.display='none';useMap(s.G.map);G=s.G;NB=G.players.length-1;buildAdj();ticker.html=null;
  setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();toast('Welcome back! Your game continues.');if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY+600)}
 function showStart(){closeTut();showCont();$('toast').classList.remove('open');$('start').style.display='flex'}
-function begin(t){if(savedGame()&&!confirm('Start a new game? Your saved game will be replaced.'))return;clearSave();$('start').style.display='none';useMap(MK);newGame(NB);G.map=MK;ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();if(ZM!=='whole'&&!t)setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);if(t)tutorial(askStart);else askStart()}
+function begin(){PR=null;closeTut();if(savedGame()&&!confirm('Start a new game? Your saved game will be replaced.'))return;clearSave();$('start').style.display='none';useMap(MK);newGame(NB);G.map=MK;ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();if(ZM!=='whole')setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);askStart()}
 
-function onRoute(id){const r=G.routes[id],p=me();G.sel=id;render();
+function onRoute(id){if(PR&&!prWants('claim:'+id))return;const r=G.routes[id],p=me();G.sel=id;render();if(PR)prPause();
  let h=`<h3>${r.a} – ${r.b}</h3><p class="muted">${r.len} × ${r.c==='X'?'any one colour':NAME[r.c]}, worth ${PTS[r.len]} point${PTS[r.len]>1?'s':''}.${r.t?' Tunnel.':''}${r.f?` Ferry: needs ${r.f} Loco${r.f>1?'s':''}.`:''}</p>`;
  if(r.owner>=0)h+=`<p>Already claimed by ${r.owner?G.players[r.owner].name:'you'}.</p>`;
  else if(!free(r,0))h+=`<p>${r.closed?'The other track of this double route is taken. With 2 or 3 players only one track of a double route can be used.':'You already own the other track of this double route.'}</p>`;
@@ -527,9 +535,13 @@ function onRoute(id){const r=G.routes[id],p=me();G.sel=id;render();
  else if(p.trains<r.len)h+=`<p>You only have ${p.trains} trains left.</p>`;
  else{const o=payOpts(p,r);h+=o.length?o.map(c=>`<button class="btn opt" data-a="pay" data-c="${c}">${swatch(c)} Pay ${payLabel(p,r,c)}</button>`).join(''):'<p>You can’t afford this route yet. Draw more matching cards.</p>';
   if(r.t&&o.length)h+='<p class="muted small">After you pay, 3 cards are revealed. Each one matching your colour (or a Loco) costs one more card. You can back out, but your turn ends.</p>'}
- sheet(h,(a,el)=>{if(a==='pay')humanClaim(r,el.dataset.c)},()=>{G.sel=-1;render()})}
+ if(PR)h+='<p class="muted small">Practice: tap a Pay button.</p>';
+ sheet(h,(a,el)=>{if(a==='pay')humanClaim(r,el.dataset.c)},()=>{G.sel=-1;render();if(PR)showPr()});
+ if(r.t)tip('tunnel','Tunnels','Thick dark borders mark a tunnel. After you pay, 3 cards are turned over from the deck; each one matching your colour (or a Loco) costs one more card. Keep a spare card or two.',$('sheet'));
+ else if(r.f)tip('ferry','Ferries','The white dots on a ferry route are Locos you must include in the payment: '+r.f+' here. The rest can be any cards of the route\u2019s colour.',$('sheet'));
+ else if(r.pair>=0)tip('double','Double routes','Two tracks side by side are a double route. Nobody may own both, and with 2 or 3 players only one of the two can be used at all.',$('sheet'))}
 function humanClaim(r,c){closeSheet();const p=me();G.didAct=true;
- if(!r.t){claim(0,r,c,r.len);return endTurn()}
+ if(!r.t){claim(0,r,c,r.len);if(PR){prDone();if(!PSTEPS[PR.step].done)endTurn();return}return endTurn()}
  const{cards,extra}=reveal(c),ok=canSpend(p,c,r.len+extra,r.f);
  sheet(`<h3>Tunnel ${r.a} – ${r.b}</h3><p class="muted">Revealed from the deck:</p><div class="row">${cards.map(x=>cardEl(x,'disabled style="opacity:1"')).join('')}</div><p>${extra?`You need ${extra} more ${c==='L'?'Loco':NAME[c]+' or Loco'} card${extra>1?'s':''}.`:'No extra cards needed.'}</p>${ok?`<button class="btn pri wide" data-a="go">${extra?'Pay the extra and build':'Build it'}</button>`:'<p>You can’t cover the extra cost.</p>'}<button class="btn wide" data-a="no">Back out (ends your turn)</button>`,
   a=>{closeSheet();if(a==='go'&&ok)claim(0,r,c,r.len+extra);else log('You backed out of a tunnel.');endTurn()},null,true)}
@@ -558,24 +570,85 @@ function closeTut(){document.querySelectorAll('.focus').forEach(e=>e.classList.r
 function tutorial(done){TI=0;TDONE=done||null;showTut()}
 // map steps light up example routes: 'claim' = short routes, 'tf' = tunnels and ferries
 const TUTR={4:r=>r.len<=2&&!r.t&&!r.f,6:r=>r.t||r.f>0};
-function showTut(){document.querySelectorAll('.focus').forEach(e=>e.classList.remove('focus'));const[id,t,b]=TUT[TI],el=id&&$(id);
+function showTut(){if(PR)return;document.querySelectorAll('.focus').forEach(e=>e.classList.remove('focus'));const[id,t,b]=TUT[TI],el=id&&$(id);
  if(G){const f=TUTR[TI];G.hint=f?G.routes.filter(r=>r.owner<0&&f(r)).map(r=>r.id):null;render()}
  $('tutBg').classList.toggle('open',!el);if(el)el.classList.add('focus');
- const tr=$('tut');tr.className='open';tr.removeAttribute('style');
+ const tr=$('tut');tr.removeAttribute('style');
  tr.innerHTML=`<div class="muted small">${TI+1} of ${TUT.length}</div><h3>${t}</h3><p>${b}</p><div class="row"><button class="btn" data-t="skip">Skip</button><span class="sp"></span>${TI?'<button class="btn" data-t="back">Back</button>':''}<button class="btn pri" data-t="next">${TI===TUT.length-1?'Start playing':'Next'}</button></div>`;
- // place the card where it hides least of the highlighted part (top, bottom, or a side on wide screens)
- const W=innerWidth,H=innerHeight,cw=Math.min(W>H?420:540,W-20);tr.style.width=cw+'px';tr.style.left='0';tr.style.right='auto';tr.style.margin='0';
+ placeTut(el)}
+// place the step card where it hides least of the highlighted part (top, bottom, or a corner on wide screens)
+function placeTut(el){const tr=$('tut');tr.className='open';const W=innerWidth,H=innerHeight,cw=Math.min(W>H?420:540,W-20);tr.style.width=cw+'px';tr.style.left='0';tr.style.right='auto';tr.style.margin='0';
  const ch=tr.offsetHeight,c=[{x:(W-cw)/2,y:12},{x:(W-cw)/2,y:H-ch-12}];
  if(W>H)c.push({x:12,y:12},{x:W-cw-12,y:12},{x:12,y:H-ch-12},{x:W-cw-12,y:H-ch-12});
  let best=c[0];if(el){const r=el.getBoundingClientRect(),ov=p=>Math.max(0,Math.min(r.right,p.x+cw)-Math.max(r.left,p.x))*Math.max(0,Math.min(r.bottom,p.y+ch)-Math.max(r.top,p.y));best=c.reduce((a,p)=>ov(p)<ov(a)?p:a)}else best={x:(W-cw)/2,y:(H-ch)/2};
  tr.style.left=Math.max(10,best.x)+'px';tr.style.top=Math.max(10,best.y)+'px'}
+
+// ---- Practice run: a scripted 4-turn game on Classic 1910. You link Paris and Cologne
+// (Paris–Brussels red, then Brussels–Cologne yellow paid with a Loco) while Ada plays far away.
+// Only the move a step asks for works; PR holds the step (never saved: G.practice blocks saving).
+let PR=null;
+const PSTEPS=[
+ {el:'tixList',t:'Your ticket',b:'Destination tickets are your goals. This one is <b>Paris → Cologne</b>: link the two cities with your own trains and its points are yours at the end. An unfinished ticket costs you its points instead. Paris and Cologne are marked on the map.',next:1,hl:1},
+ {el:'market',t:'Draw cards',b:'To build Paris – Brussels you need 2 red cards, and you have 1. On your turn you may take 2 cards. Tap the <b>red card</b> in the face-up row.',want:'face:R'},
+ {el:'market',t:'One more card',b:'Your second card can also come blind from the deck. Tap the <b>deck</b> (the card with the number). Then your turn ends.',want:'deck'},
+ {el:'ticker',t:'Ada’s turn',b:'Your rival plays now. What rivals do runs along this news strip; tap it any time to read the whole game log.',rival:1},
+ {el:'mapWrap',t:'Claim a route',b:'You have 2 red cards now. Tap the lit <b>Paris – Brussels</b> red route and pay. One card per space, in the route’s colour.',want:'claim:pb',hint:'pb'},
+ {el:'ticker',t:'Ada’s turn',b:'You scored 2 points and used 2 of your 45 trains (see the top strip). Watch what Ada does.',rival:1},
+ {el:'market',t:'Locos are wild',b:'Ada built a route far away in the east. Your last link, Brussels – Cologne, is yellow and you have no yellow. The rainbow <b>Loco</b> counts as any colour, but taking a face-up Loco uses your whole draw. Take it.',want:'face:L'},
+ {el:'ticker',t:'Ada’s turn',b:'Ada draws cards. Next you finish your ticket.',rival:1},
+ {el:'mapWrap',t:'Finish the ticket',b:'Tap the lit <b>Brussels – Cologne</b> route and pay with your Loco.',want:'claim:bc',hint:'bc'},
+ {el:'tixList',t:'Ticket complete ✓',b:'Paris and Cologne are linked by your trains, so the ticket’s points will be added at the end. That’s the heart of the game: draw cards, claim routes, finish tickets. Tunnels, ferries, stations and the final round get a short tip in your first games when they come up.',done:1}];
+const pRoute=k=>G.routes.find(r=>k==='pb'?r.a==='Paris'&&r.b==='Brussels'&&r.c==='R':k==='bc'?r.a==='Brussels'&&r.b==='Cologne':r.a==='Kiev'&&r.b==='Odessa');
+function practice(){if(savedGame()&&!confirm('Start the practice run? Your saved game stays saved.'))return;
+ $('start').style.display='none';useMap('c1910');newGame(1);G.map='c1910';G.practice=true;G.busy=false;ticker.html=null;
+ // set the cards: put every hand and the face-up row back, then deal the ones the script needs
+ const back=()=>{for(const p of G.players){for(const c in p.hand){for(let i=0;i<p.hand[c];i++)G.deck.push(c);p.hand[c]=0}}G.deck.push(...G.face);G.face=[]};back();
+ const take=c=>{const i=G.deck.lastIndexOf(c);G.deck.splice(i,1);return c};
+ for(const c of ['R','G','K','W'])G.players[0].hand[take(c)]++;for(const c of ['B','B','B','O'])G.players[1].hand[take(c)]++;
+ shuffle(G.deck);G.face=['G','R','B','O','W'].map(take);
+ // the deck's next cards: no Loco, so the row never reshuffles during the script
+ for(const c of ['P','K','W','O','G'])G.deck.push(take(c));
+ const p=G.players[0];p.start=null;p.tickets=[{a:'Paris',b:'Cologne',v:cost(path(0,'Paris','Cologne'))}];
+ log('Practice run. Link Paris and Cologne.');PR={step:0,rk:0};
+ setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();setTimeout(showPr,300)}
+function prWants(w){const st=PSTEPS[PR.step];if(st.want&&w===st.want.replace(/claim:(\w+)/,(_,k)=>'claim:'+pRoute(k).id))return true;prNudge();return false}
+function prNudge(){const tr=$('tut');if(!tr.classList.contains('open'))return;tr.classList.remove('shake');void tr.offsetWidth;tr.classList.add('shake')}
+function prPause(){document.querySelectorAll('.focus').forEach(e=>e.classList.remove('focus'));$('tut').className=''}
+function showPr(){if(!PR||!G)return;const st=PSTEPS[PR.step];let el=$(st.el);if(el&&!el.getClientRects().length)el=$('tixBtn');
+ G.hint=st.hint?[pRoute(st.hint).id]:null;G.hl=st.hl?['Paris','Cologne']:G.hl;render();if(st.hl||st.hint)focusCities(st.hint?[pRoute(st.hint).a,pRoute(st.hint).b]:['Paris','Cologne']);
+ document.querySelectorAll('.focus').forEach(e=>e.classList.remove('focus'));$('tutBg').classList.remove('open');if(el)el.classList.add('focus');
+ const n=PSTEPS.length,tr=$('tut');tr.removeAttribute('style');
+ tr.innerHTML=`<div class="muted small">Practice run · ${PR.step+1} of ${n}</div><h3>${st.t}</h3><p>${st.b}</p><div class="row">${st.done?'<button class="btn" data-t="pkeep">Keep playing</button><span class="sp"></span><button class="btn pri" data-t="preal">Start a real game</button>':`<button class="btn" data-t="pleave">Leave</button><span class="sp"></span>${st.next?'<button class="btn pri" data-t="pnext">Next</button>':''}`}</div>`;
+ placeTut(el)}
+function prNext(){PR.step++;$('toast').classList.remove('open');if(PSTEPS[PR.step].done){G.hl=null;try{localStorage.setItem('cr-practiced','1')}catch(_){}}showPr()}
+const prDone=prNext;
+async function prRival(){const g=G,k=PR&&PR.rk++,ok=()=>G===g&&PR&&!G.over;if(!ok())return;const p=G.players[1],note=m=>{log(m);G.recap.push(m)};
+ say(`${p.name} is thinking…`);await sleep(900);if(!ok())return;
+ if(k===1){const r=pRoute('ko');G.sel=r.id;say(`${p.name} is building ${r.a} – ${r.b}…`);await sleep(1500);if(!ok())return;G.sel=-1;claim(1,r,'B',3);G.recap.push(G.log[0]);say(G.log[0]);await sleep(1500)}
+ else{for(let i=0;i<2;i++){G.pick='d';say(`${p.name} draws a card from the deck…`);await sleep(1000);if(!ok())return;G.pick=null;takeDeck(1);render()}note(`${p.name} took 2 deck cards.`);say(G.log[0]);await sleep(900)}
+ if(!ok())return;G.didAct=true;
+ // before the Loco step, make sure a Loco is face up
+ if(k===1&&!G.face.includes('L')){const i=G.deck.lastIndexOf('L');G.deck.splice(i,1);G.disc.push(G.face[2]);G.face[2]='L'}
+ PR.step++;endTurn();showPr()}
+function prKeep(){PR=null;G.practice=false;closeTut();G.hint=null;G.hl=null;toast('Playing on. Tap Tickets to draw new destination tickets.');endTurn()}
+
+// ---- One-time tips in your first games (remembered in cr-tips)
+function tip(k,t,b,el){if(AUTO||PR||!G||$('tut').classList.contains('open'))return false;let seen={};try{seen=JSON.parse(localStorage.getItem('cr-tips'))||{}}catch(_){}if(seen[k])return false;
+ seen[k]=1;try{localStorage.setItem('cr-tips',JSON.stringify(seen))}catch(_){}
+ const tr=$('tut');tr.removeAttribute('style');tr.innerHTML=`<div class="muted small">Tip</div><h3>${t}</h3><p>${b}</p><div class="row"><span class="sp"></span><button class="btn pri" data-t="tipok">Got it</button></div>`;placeTut(el||null);return true}
+function turnTips(){if(AUTO||PR||!G||G.over||G.turn!==0)return;const p=me(),open=p.tickets.filter(t=>!conn(0,t.a,t.b));
+ setTimeout(()=>{if(!G||G.turn!==0||G.over||(SH&&$('sheet').classList.contains('open')))return;
+  if(G.finalLeft<0&&G.players.some(q=>q.trains<=8)&&tip('end','The end is near','When anyone has 2 or fewer trains left, everyone gets one last turn. Then unfinished tickets count against you, so finish what you can.',$('players')))return;
+  if(p.tickets.length&&!open.length&&G.tdeck.length&&tip('more','All tickets done','Every ticket you hold is complete. Tap Tickets to draw 3 more and keep at least 1, or keep claiming long routes for points.',$('tixBtn')))return;
+  if(open.some(t=>!path(0,t.a,t.b))&&p.stations.length<3&&tip('station','Blocked? Build a station','A rival has cut off one of your tickets. Tap Station, then a city: at the end you may use one rival route that touches it. Each unused station is worth 4 points.',$('stBtn')))return;
+  tip('hint','Need help?','Tap Hint any time: it lights the routes your tickets still need and suggests a move.',$('hintBtn'))},700)}
 
 if(!AUTO){
  if(!MAP_SRC[MK])MK='c1910';
  const TIMES=['07:15','08:40','09:05','10:30','11:10','12:45','14:20'];
  $('mapSel').innerHTML=Object.keys(MAP_SRC).map((k,i)=>`<button class="row-d" role="option" data-m="${k}"><span class="t">${TIMES[i%TIMES.length]}</span><span><span class="n">${MAP_SRC[k].name.toUpperCase()}</span><span class="d">${SHORT[k]||''}</span></span><span class="pf">${i+1}</span></button>`).join('');
  const drawOpp=()=>{$('opp').innerHTML=BOTS.map((n,i)=>`<button class="av${i<NB?' on':''}" data-n="${i+1}" aria-pressed="${i<NB}"><span class="c" style="color:${PCOL[i+1]}">${LOCO}</span>${n}</button>`).join('')};drawOpp();
- try{$('tutSw').checked=localStorage.getItem('cr-tut')!=='0'&&!localStorage.getItem('cr-save')}catch(_){$('tutSw').checked=true}
+ try{$('pracNew').hidden=!!localStorage.getItem('cr-practiced')}catch(_){}
  const showMapSel=()=>{for(const x of $('mapSel').children){x.classList.toggle('on',x.dataset.m===MK);x.setAttribute('aria-selected',x.dataset.m===MK)}$('mapName').textContent=MAP_SRC[MK].name;$('mapAbout').textContent=MAP_SRC[MK].about+(MAP_SRC[MK].longs?'. You start with one long ticket (★).':'.');$('mapThumb').innerHTML=thumbSvg(MK)};showMapSel();
  $('mapSel').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;MK=b.dataset.m;try{localStorage.setItem('cr-map',MK)}catch(_){}showMapSel()};
  const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals plan together, favour high-scoring long routes, play tunnels safely and race to the end when ahead.'];
@@ -583,8 +656,9 @@ if(!AUTO){
  $('lvlSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LEVEL=+b.dataset.l;try{localStorage.setItem('cr-level',LEVEL)}catch(_){}drawLvl()};
  $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
  $('cont').onclick=continueGame;showCont();
- $('play').onclick=()=>{const t=$('tutSw').checked;try{localStorage.setItem('cr-tut',t?'1':'0')}catch(_){}begin(t)};
+ $('play').onclick=()=>begin();$('pracBtn').onclick=practice;
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
+  if(a==='tipok')return closeTut();if(a==='pnext')return prNext();if(a==='pleave'){PR=null;closeTut();return showStart()}if(a==='preal'){PR=null;closeTut();G=null;return showStart()}if(a==='pkeep')return prKeep();
   if(a==='back'){TI--;return showTut()}if(a==='next'&&TI<TUT.length-1){TI++;return showTut()}closeTut();const d=TDONE;TDONE=null;if(d)d()};
  const canFs=!!document.documentElement.requestFullscreen&&!matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
  const fullScreen=()=>{const d=document;if(d.fullscreenElement)return d.exitFullscreen();d.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen isn’t available here. Try the downloaded file.'))};
@@ -600,15 +674,16 @@ if(!AUTO){
   const up=()=>{if(d){d=null;s.classList.remove('drag')}};s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up)}
  $('map').onclick=e=>{if(!G||(SH&&SH.lock))return;const c=e.target.closest('[data-c]');if(c&&G.mode==='station'&&myTurn())return onCity(c.dataset.c);const r=e.target.closest('[data-r]');if(r&&G.mode!=='station')onRoute(+r.dataset.r)};
  $('market').onclick=e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled||!myTurn())return;let c;
+  if(PR&&!prWants(b.dataset.f==='d'?'deck':'face:'+G.face[+b.dataset.f]))return;
   if(b.dataset.f==='d'){c=takeDeck(0);if(!c)return;toast(`You drew ${NAME[c]}.`)}else{const i=+b.dataset.f;if(G.face[i]==='L'&&G.draws)return;c=takeFace(0,i)}
-  G.draws++;G.didAct=true;
+  G.draws++;G.didAct=true;if(PR)prDone();
   if((b.dataset.f!=='d'&&c==='L')||G.draws>=2||!(G.deck.length+G.disc.length||G.face.some(x=>x!=='L'))){log(`You took ${G.draws} card${G.draws>1?'s':''}.`);endTurn()}else render()};
  $('ticker').onclick=e=>{if(!G)return;if(e.target.closest('[data-a="cancelSt"]')){G.mode=null;return render()}if(e.target.closest('[data-a="fast"]')){FAST=!FAST;return render()}showLog()};
  $('tixList').onclick=e=>{const b=e.target.closest('[data-x]');if(!b||!G)return;const x=b.dataset.x.split('|');G.hl=G.hl&&G.hl[0]===x[0]&&G.hl[1]===x[1]?null:x;render();focusCities(G.hl)};
  if(window.ResizeObserver)new ResizeObserver(()=>{if(G){sizeMap();if(ZM!=='custom')centerMap()}}).observe($('mapWrap'));
- $('tixBtn').onclick=()=>{if(G&&!G.busy)showTickets()};
- $('hintBtn').onclick=showHint;
- $('stBtn').onclick=()=>{if(!myTurn())return;G.mode=G.mode==='station'?null:'station';render()};
+ $('tixBtn').onclick=()=>{if(PR)return prNudge();if(G&&!G.busy)showTickets()};
+ $('hintBtn').onclick=()=>{if(PR)return prNudge();showHint()};
+ $('stBtn').onclick=()=>{if(PR)return prNudge();if(!myTurn())return;G.mode=G.mode==='station'?null:'station';render()};
  $('zoomBtn').onclick=()=>setZoom(ZM==='fill'?'whole':ZM==='whole'?'close':'fill');
  // Map gestures: one finger (or mouse) drags the map, two fingers pinch-zoom it, Ctrl + wheel
  // (or a trackpad pinch) zooms at the pointer. A drag never counts as a tap on a route.

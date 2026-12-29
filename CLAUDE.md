@@ -127,10 +127,19 @@ Not yet: minimisable floating windows.
   the save; a finished game removes it. Nothing is saved in `__AUTO` runs.
 - Start screen: a railway departures board (one row per map, `SHORT` lines), the chosen map's
   thumbnail (`thumbSvg`, drawn from its data) and description, opponents as avatars (tap one to
-  travel with that many; `cr-nb`), a tutorial switch (`cr-tut`; on by default for a first game)
-  and Board the train. A saved game shows as a Continue card with its thumbnail. Wide screens
+  travel with that many; `cr-nb`), the opponent level, a **Practice run** button (marked
+  "New here?" until `cr-practiced` is set) and Board the train. A saved game shows as a Continue card with its thumbnail. Wide screens
   put the board on the left and the details on the right.
-- UI: tutorial, Hint button, final-round pop-up, news ticker (rivals' moves, Final round
+- Practice run (`practice()`, `PSTEPS`, `PR`): a scripted game on Classic 1910 against Ada.
+  You link Paris → Cologne: take the red face-up card, draw from the deck, claim Paris–Brussels
+  (red), take a face-up Loco, claim Brussels–Cologne with it. Cards are dealt on purpose (the
+  total stays 110); only the move a step asks for works (`prWants`; a wrong tap shakes the card);
+  Ada's turns are scripted (`prRival`: draw, claim Kiev–Odessa, draw). Ends with Keep playing
+  (becomes a normal game) or Start a real game. `G.practice` stops it from being saved.
+- One-time tips (`tip()`, remembered in `cr-tips`): tunnels, ferries and double routes the first
+  time you tap one; at the start of your turn (`turnTips`) Hint, all tickets done, a blocked
+  ticket (stations) and the end coming near.
+- UI: step-by-step tour (☰ → How to play), Hint button, final-round pop-up, news ticker (rivals' moves, Final round
   tag), ☰ menu with How to play / Game log / Full screen (hidden when installed) / New game.
   While you choose tickets the map stays draggable and jumps to the tapped ticket; the
   window itself can be dragged out of the way. The page itself never zooms (viewport
