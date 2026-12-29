@@ -115,10 +115,13 @@ Not yet: minimisable floating windows.
 - 2–5 players: you plus 1–4 computer opponents (`botTurn`; Ada, Brunel, Cugnot, Diesel).
   Opponent level (start screen, `cr-level`, saved in `G.level`; `lvl(p)`): 0 easy (keeps only
   the minimum tickets, never draws more, no stations, often draws blind, sometimes skips
-  building), 1 normal, 2 hard (tickets chosen together counting shared track with a 6-train
+  building), 1 normal, 2 hard (tickets chosen together counting shared track with an 8-train
   margin, routes weighted toward long high-scoring ones, builds the hardest-to-replace routes
-  first, draws the colours it lacks, tunnels only with 2 spare cards, races to the end when
-  visibly ahead). Check strength with `node test/levels.js`; Hard is a modest step up. Their moves play out step by step, with a
+  first, draws the colours it lacks, tunnels only with 2 spare cards; once its tickets are done
+  it draws new ones only with 16+ trains, otherwise builds routes of 4+). Check strength with
+  `node test/levels.js`: Hard beats Normal in about 58–70% of 2-player games. Tried and
+  rejected (weaker in tests): blocking rivals' visible links, choosing tickets by points per
+  train, drawing tickets earlier. Their moves play out step by step, with a
   Speed up option. They build stations only when a ticket is blocked.
 - Saved game: `saveGame()` stores `G` (plus `G.map`) in localStorage `cr-save` at the start of
   every turn and after the starting tickets are kept; the start screen then shows **Continue
