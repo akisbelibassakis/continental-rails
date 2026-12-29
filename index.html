@@ -401,7 +401,7 @@ function endTurn(){if(G.over)return;const n=G.players.length,p=cur();G.passes=G.
 const lvl=p=>p.level!=null?p.level:G.level!=null?G.level:1;
 // Which of the offered tickets a bot keeps (indices into list).
 function botKeep(pi,list,min){const p=G.players[pi],lv=lvl(p),idx=keep=>keep.map(t=>list.indexOf(t));
- if(lv!==1){let pool=list.slice(),keep=[],ex=[],budget=p.trains-(lv===2?6:4);
+ if(lv!==1){let pool=list.slice(),keep=[],ex=[],budget=p.trains-(lv===2?8:4);
   // easy: just the cheapest it must keep; hard: one at a time, counting track shared with tickets already kept
   while(pool.length){const sc=pool.map(t=>{const pa=path(pi,t.a,t.b,ex);return{t,pa,c:pa?cost(pa.filter(r=>!ex.includes(r))):999}}).sort((a,b)=>a.c-b.c),s=sc[0];
    if(keep.length<min||(lv===2&&s.c<=budget)){keep.push(s.t);if(s.pa)ex.push(...s.pa);budget-=s.c;pool=pool.filter(t=>t!==s.t)}else break}
@@ -431,11 +431,9 @@ async function botTurn(pi){if(!G||G.over||G.turn!==pi)return;const g=G,p=G.playe
  if(lv===2&&need.length>1){const dt=new Map();for(const r of need){const was=r.owner;r.owner=-2;let d=0;for(const t of p.tickets){if(conn(pi,t.a,t.b,exS))continue;const a=path(pi,t.a,t.b,exS);d+=a?cost(a):30}r.owner=was;dt.set(r,d)}order=need.slice().sort((x,y)=>dt.get(y)+y.len-dt.get(x)-x.len);keepOrder=true}
  if(lv===0){order=need.slice().sort(()=>rnd()-.5);keepOrder=true}
  if(!(lv===0&&rnd()<.4)&&await tryClaim(order,keepOrder))return ok()&&endTurn();
- if((lv===2?!need.length&&p.trains>=12:lv===1&&!need.length&&p.trains>=12)&&G.tdeck.length){say(`${p.name} is taking new destination tickets…`);await sleep(1400);if(!ok())return;const o=act(pi,{t:'tix'}).offer;act(pi,{t:'keep',keep:botKeep(pi,o,1)});say(G.log[0]);await sleep(1000);return ok()&&endTurn()}
- // hard: when ahead on what it can see (its points and finished tickets vs rivals' points), race to the end
- const mine=p.score+p.tickets.reduce((t,k)=>t+(conn(pi,k.a,k.b,exS)?k.v:0),0),rival=Math.max(...G.players.filter(q=>q!==p).map(q=>q.score)),race=lv===2&&!need.length&&p.trains<=15&&mine>rival+10;
- const fill=lv===0?p.trains<=3:lv===1?!need.length||p.trains<=6:!need.length&&(p.trains<=6||race)||p.trains<=6||G.finalLeft>0;
- if(fill&&await tryClaim(G.routes.filter(r=>r.len>=(p.trains<=6||!G.tdeck.length||lv===0?1:3))))return ok()&&endTurn();
+ if((lv===2?!need.length&&p.trains>=16:lv===1&&!need.length&&p.trains>=12)&&G.tdeck.length){say(`${p.name} is taking new destination tickets…`);await sleep(1400);if(!ok())return;const o=act(pi,{t:'tix'}).offer;act(pi,{t:'keep',keep:botKeep(pi,o,1)});say(G.log[0]);await sleep(1000);return ok()&&endTurn()}
+ const fill=lv===0?p.trains<=3:lv===1?!need.length||p.trains<=6:!need.length||p.trains<=6||G.finalLeft>0;
+ if(fill&&await tryClaim(G.routes.filter(r=>r.len>=(p.trains<=6||!G.tdeck.length||lv===0?1:lv===2?4:3))))return ok()&&endTurn();
  if(!ok())return;
  const want=new Set(need.filter(r=>r.c!=='X').map(r=>r.c));if(need.some(r=>r.c==='X')||!want.size)want.add(CC.slice().sort((a,b)=>p.hand[b]-p.hand[a])[0]);
  // hard: what is it most short of? (per colour, after Locos), and does it need Locos?
@@ -720,7 +718,7 @@ if(!AUTO){
  try{$('pracNew').hidden=!!localStorage.getItem('cr-practiced')}catch(_){}
  const showMapSel=()=>{for(const x of $('mapSel').children){x.classList.toggle('on',x.dataset.m===MK);x.setAttribute('aria-selected',x.dataset.m===MK)}$('mapName').textContent=MAP_SRC[MK].name;$('mapAbout').textContent=MAP_SRC[MK].about+(MAP_SRC[MK].longs?'. You start with one long ticket (★).':'.');$('mapThumb').innerHTML=thumbSvg(MK)};showMapSel();
  $('mapSel').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;MK=b.dataset.m;try{localStorage.setItem('cr-map',MK)}catch(_){}showMapSel()};
- const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals plan together, favour high-scoring long routes, play tunnels safely and race to the end when ahead.'];
+ const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals choose tickets that share track, favour high-scoring long routes, keep building long routes once their tickets are done and play tunnels safely.'];
  const drawLvl=()=>{for(const b of $('lvlSel').children){const on=+b.dataset.l===LEVEL;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.setAttribute('role','radio')}$('lvlAbout').textContent=LVD[LEVEL]};drawLvl();
  $('lvlSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LEVEL=+b.dataset.l;try{localStorage.setItem('cr-level',LEVEL)}catch(_){}drawLvl()};
  $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
