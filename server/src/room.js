@@ -77,7 +77,8 @@ export class RoomCore {
       if (!c || typeof c !== 'object') return no('nope', 'There is no room with that code.');
       const maps = this.createEngine({ speed: 0 }).MAP_SRC;
       if (typeof c.map !== 'string' || !Object.prototype.hasOwnProperty.call(maps, c.map)) return no('nope', 'Unknown map.');
-      this.room = { code, map: c.map, level: [0, 1, 2].includes(c.level) ? c.level : 1, host: 0, started: false, seats: [] };
+      this.room = { code, map: c.map, level: [0, 1, 2, 3].includes(c.level) ? Math.min(2, c.level) : 1, // Expert plays as Hard: its look-ahead needs a running clock, which Workers don't have
+        host: 0, started: false, seats: [] };
     } else if (m.create) return no('taken', 'That code is in use.');
     const seats = this.room.seats;
     let i = typeof m.token === 'string' && m.token ? seats.findIndex(s => s.token === m.token) : -1;

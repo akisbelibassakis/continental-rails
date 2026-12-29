@@ -215,7 +215,7 @@ body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 <div class="pick"><div class="thumb" id="mapThumb"></div><div><b id="mapName"></b><p id="mapAbout"></p></div></div>
 <div class="lbl">Travelling with</div>
 <div id="opp" class="avs" role="group" aria-label="Opponents"></div>
-<div class="lvl" id="lvlSel" role="radiogroup" aria-label="Opponent level"><button data-l="0">Easy</button><button data-l="1">Normal</button><button data-l="2">Hard</button></div>
+<div class="lvl" id="lvlSel" role="radiogroup" aria-label="Opponent level"><button data-l="0">Easy</button><button data-l="1">Normal</button><button data-l="2">Hard</button><button data-l="3">Expert</button></div>
 <p class="lvd" id="lvlAbout"></p>
 <button class="tut prac" id="pracBtn" type="button"><span><b>Practice run <em id="pracNew">New here? Start with this</em></b><small>Two minutes: finish your first ticket, step by step</small></span><i aria-hidden="true">›</i></button>
 <button class="tut prac" id="frBtn" type="button"><span><b>Play with friends</b><small id="frInfo"></small></span><i aria-hidden="true">›</i></button>
@@ -295,12 +295,21 @@ const nt=p=>p.tickets?p.tickets.length:p.ntix||0;
 const pn=i=>`⟨${i}⟩`,vb=(i,you,other)=>`⟨${i}|${you}|${other}⟩`;
 const tx=m=>String(m).replace(/⟨(\d)(?:\|([^|⟩]*)\|([^⟩]*))?⟩/g,(_,i,y,o)=>y!=null?(+i===ME?y:o):+i===ME?'You':G.players[+i].name);
 const cost=pa=>pa.reduce((s,r)=>s+r.len,0);
-function buildAdj(){ADJ={};for(const c in CITIES)ADJ[c]=[];for(const r of G.routes){ADJ[r.a].push(r);ADJ[r.b].push(r)}}
+function buildAdj(){ADJ={};for(const c in CITIES)ADJ[c]=[];for(const r of G.routes){ADJ[r.a].push(r);ADJ[r.b].push(r)}
+ // the same by city number (CN), for the route finder: ADN[u] = [[route, other city], …]
+ CN={};let i=0;for(const c in CITIES)CN[c]=i++;ADN=Array.from({length:i},()=>[]);for(const r of G.routes){ADN[CN[r.a]].push([r,CN[r.b]]);ADN[CN[r.b]].push([r,CN[r.a]])}}
+let CN={},ADN=[];
+// shortest-route search from city number a (to b, or to every city when b<0): distances D, routes in P.
+// Own routes and ex cost nothing; rivals' routes are closed. Ties go to the lower city number.
+function reach(pi,a,b,ex,wf){const n=ADN.length,D=new Array(n).fill(1e9),P=new Array(n).fill(null),done=new Uint8Array(n),Q=[a];D[a]=0;
+ while(Q.length){let k=0;for(let i=1;i<Q.length;i++){const d=D[Q[i]]-D[Q[k]];if(d<0||d===0&&Q[i]<Q[k])k=i}
+  const u=Q[k];if(u===b)break;Q[k]=Q[Q.length-1];Q.pop();done[u]=1;
+  for(const[r,v]of ADN[u]){if(done[v])continue;const z=r.owner===pi||ex.length>0&&ex.includes(r);if(!z&&!free(r,pi))continue;
+   const w=D[u]+(z?0:wf?wf(r):r.len);if(w<D[v]){if(D[v]>=1e9)Q.push(v);D[v]=w;P[v]=r}}}
+ return{D,P}}
 // wf: optional route weight (default its length); the hard bots weigh long routes lighter (more points per train)
-function path(pi,a,b,ex=[],wf){const D={},P={},Q=new Set(Object.keys(CITIES));for(const c of Q)D[c]=1e9;D[a]=0;
- while(Q.size){let u=null;for(const c of Q)if(u===null||D[c]<D[u])u=c;if(D[u]>=1e9||u===b)break;Q.delete(u);
-  for(const r of ADJ[u]){const bw=ex.includes(r);if(!bw&&r.owner!==pi&&!free(r,pi))continue;const v=r.a===u?r.b:r.a,w=D[u]+(r.owner===pi||bw?0:wf?wf(r):r.len);if(w<D[v]){D[v]=w;P[v]=r}}}
- if(D[b]>=1e9)return null;const out=[];for(let c=b;c!==a;){const r=P[c];if(r.owner<0)out.push(r);c=r.a===c?r.b:r.a}return out}
+function path(pi,a,b,ex=[],wf){const{D,P}=reach(pi,CN[a],CN[b],ex,wf);
+ if(D[CN[b]]>=1e9)return null;const out=[];for(let c=b;c!==a;){const r=P[CN[c]];if(r.owner<0)out.push(r);c=r.a===c?r.b:r.a}return out}
 function conn(pi,a,b,ex=[]){const par={};const f=x=>{while(par[x]&&par[x]!==x)x=par[x];return x};
  for(const r of G.routes)if(r.owner===pi||ex.includes(r)){const x=f(r.a),y=f(r.b);if(x!==y)par[x]=y}return f(a)===f(b)}
 function longest(pi){const es=G.routes.filter(r=>r.owner===pi),used=new Set();let best=0;
@@ -414,10 +423,10 @@ function endTurn(){if(G.over)return;const n=G.players.length,p=cur();G.passes=G.
  if(cur().isBot)setTimeout(()=>G&&(PR?prRival():botTurn(G.turn)),DELAY);else turnTips()}
 
 // ---- bots
-// Opponent level: 0 easy, 1 normal, 2 hard (G.level; a player's own .level wins, used by the tests).
+// Opponent level: 0 easy, 1 normal, 2 hard, 3 expert (hard's rules plus look-ahead games) (G.level; a player's own .level wins, used by the tests).
 const lvl=p=>p.level!=null?p.level:G.level!=null?G.level:1;
 // Which of the offered tickets a bot keeps (indices into list).
-function botKeep(pi,list,min){const p=G.players[pi],lv=lvl(p),idx=keep=>keep.map(t=>list.indexOf(t));
+function botKeep(pi,list,min){const p=G.players[pi],lv=Math.min(2,lvl(p)),idx=keep=>keep.map(t=>list.indexOf(t));
  if(lv!==1){let pool=list.slice(),keep=[],ex=[],budget=p.trains-(lv===2?8:4);
   // easy: just the cheapest it must keep; hard: one at a time, counting track shared with tickets already kept
   while(pool.length){const sc=pool.map(t=>{const pa=path(pi,t.a,t.b,ex);return{t,pa,c:pa?cost(pa.filter(r=>!ex.includes(r))):999}}).sort((a,b)=>a.c-b.c),s=sc[0];
@@ -429,40 +438,92 @@ function botKeep(pi,list,min){const p=G.players[pi],lv=lvl(p),idx=keep=>keep.map
 function pickOpt(p,r,o){return o.slice().sort((a,b)=>(a==='L'?99:Math.max(r.f,r.len-p.hand[a]))-(b==='L'?99:Math.max(r.f,r.len-p.hand[b]))||p.hand[b]-p.hand[a])[0]}
 const sleep=ms=>new Promise(r=>setTimeout(r,AUTO?0:ms*SPEED*(FAST?.35:1)));
 function say(m){UI.say=m;render()}
-async function botTurn(pi){if(!G||G.over||G.turn!==pi)return;const g=G,p=G.players[pi],ok=()=>G===g&&!G.over,lv=lvl(p);G.didAct=false;G.last=-1;
- say(`${p.name} is thinking…`);await sleep(800);if(!ok())return;
+// A bot's turn is a plan: a generator that yields steps {m: move, msg, wait, sel/hl/pick} and is
+// sent back each move's act() result. botTurn plays a plan out on screen; playTurnSync runs it
+// instantly (Expert's look-ahead games). force: Expert's chosen first action ({t:'claim',r,c},
+// {t:'tix'} or {t:'draw'}); without it the bot decides everything itself.
+function* botPlan(pi,force){const p=G.players[pi],lv=Math.min(2,lvl(p));
  const exS=G.routes.filter(r=>r.owner>=0&&r.owner!==pi&&p.stations.some(s=>r.a===s||r.b===s));
  const wf=lv===2?r=>r.len*(1.5-.22*PTS[r.len]/r.len):undefined;
  const need=[],blocked=[];for(const t of p.tickets){if(conn(pi,t.a,t.b,exS))continue;const pa=path(pi,t.a,t.b,exS,wf);if(!pa){blocked.push(t);continue}if(cost(pa)<=p.trains)for(const r of pa)if(!need.includes(r))need.push(r)}
-  if(lv>0&&blocked.length&&p.stations.length<3){const k=p.stations.length+1,col=[...CC,'L'].filter(c=>c==='L'?p.hand.L>=k:p.hand[c]>0&&canSpend(p,c,k)).sort((a,b)=>(a==='L')-(b==='L')||p.hand[b]-p.hand[a])[0];
-  if(col){let best=null;for(const t of blocked.filter(t=>t.v>4).sort((a,b)=>b.v-a.v)){for(const c in CITIES){if(G.players.some(q=>q.stations.includes(c)))continue;for(const r of ADJ[c]){if(r.owner<0||r.owner===pi)continue;const pa=path(pi,t.a,t.b,[...exS,r]);if(pa){const v=cost(pa);if(v<=p.trains&&(!best||v<best.v))best={c,v}}}}if(best)break}
-   if(best){const hl=UI.hl;UI.hl=[best.c];say(`${p.name} is building a station in ${best.c}…`);await sleep(1500);if(!ok())return;UI.hl=hl;act(pi,{t:'station',city:best.c,c:col});say(G.log[0]);await sleep(1400);return ok()&&endTurn()}}}
- const tryClaim=async(list,keepOrder)=>{const L=list.filter(r=>free(r,pi)&&r.len<=p.trains);if(!keepOrder)L.sort((x,y)=>y.len-x.len);for(const r of L){const o=payOpts(p,r);if(!o.length)continue;const c=pickOpt(p,r,o);if(lv===2&&r.t&&!canSpend(p,c,r.len+2,r.f))continue;
-   UI.sel=r.id;say(`${p.name} is building ${r.a} – ${r.b}${r.t?' (a tunnel)':''}…`);await sleep(1400);if(!ok())return true;UI.sel=-1;
-   const res=act(pi,{t:'claim',r:r.id,c});if(!res.ok)continue;
-   if(res.tun){const{cards,extra}=res.tun;say(`Tunnel check: revealed ${cards.map(x=>NAME[x]).join(', ')||'nothing'}. ${extra?extra+' extra card'+(extra>1?'s':'')+' needed.':'No extra cost.'}`);await sleep(1800);if(!ok())return true;
-    act(pi,{t:'tunnel',go:canSpend(p,c,r.len+extra,r.f)})}
-   say(G.log[0]);await sleep(1500);return true}return false};
+ function* doClaim(r,c){const res=yield{m:{t:'claim',r:r.id,c},msg:`${p.name} is building ${r.a} – ${r.b}${r.t?' (a tunnel)':''}…`,wait:1400,sel:r.id};if(!res.ok)return false;
+  if(res.tun){const{cards,extra}=res.tun;yield{m:{t:'tunnel',go:canSpend(p,c,r.len+extra,r.f)},msg:`Tunnel check: revealed ${cards.map(x=>NAME[x]).join(', ')||'nothing'}. ${extra?extra+' extra card'+(extra>1?'s':'')+' needed.':'No extra cost.'}`,wait:1800}}return true}
+ function* tryClaim(list,keepOrder){const L=list.filter(r=>free(r,pi)&&r.len<=p.trains);if(!keepOrder)L.sort((x,y)=>y.len-x.len);
+  for(const r of L){const o=payOpts(p,r);if(!o.length)continue;const c=pickOpt(p,r,o);if(lv===2&&r.t&&!canSpend(p,c,r.len+2,r.f))continue;if(yield*doClaim(r,c))return true}return false}
+ function* doTix(){const res=yield{m:{t:'tix'},msg:`${p.name} is taking new destination tickets…`,wait:1400};if(res.ok)yield{m:{t:'keep',keep:botKeep(pi,res.offer,1)},quiet:1}}
+ function* doDraw(){const want=new Set(need.filter(r=>r.c!=='X').map(r=>r.c));if(need.some(r=>r.c==='X')||!want.size)want.add(CC.slice().sort((a,b)=>p.hand[b]-p.hand[a])[0]);
+  // hard: what is it most short of? (per colour, after Locos), and does it need Locos?
+  const short={};let locoNeed=0;if(lv===2)for(const r of need){const c=r.c==='X'?CC.slice().sort((a,b)=>p.hand[b]-p.hand[a])[0]:r.c,d=Math.max(0,r.len-p.hand[c]-p.hand.L);short[c]=(short[c]||0)+d;locoNeed+=r.f}
+  const blind=lv===0&&rnd()<.4;
+  for(let k=0;k<2;k++){let i=blind?-1:G.face.findIndex(c=>want.has(c));
+   if(lv===2){const best=G.face.map((c,j)=>({j,v:c==='L'?-1:short[c]||0})).sort((a,b)=>b.v-a.v)[0];i=best&&best.v>0?best.j:-1;if(k===0&&locoNeed>p.hand.L&&G.face.includes('L'))i=G.face.indexOf('L')}
+   else if(!blind&&i<0&&k===0&&need.some(r=>r.f))i=G.face.indexOf('L');
+   if(i<0&&!(G.deck.length+G.disc.length))break;
+   const res=yield{m:i>=0?{t:'face',i}:{t:'deck'},msg:i>=0?`${p.name} takes the face-up ${NAME[G.face[i]]} card…`:`${p.name} draws a card from the deck…`,wait:1100,pick:i>=0?i:'d'};
+   if(!res.ok||res.end)return}
+  yield{m:{t:'pass'},quiet:1}}
+ if(force){if(force.t==='claim'){const r=G.routes[force.r];if(yield*doClaim(r,force.c))return}else if(force.t==='tix'&&G.tdeck.length){yield*doTix();return}else if(force.t==='draw'){yield*doDraw();return}}
+ if(lv>0&&blocked.length&&p.stations.length<3){const k=p.stations.length+1,col=[...CC,'L'].filter(c=>c==='L'?p.hand.L>=k:p.hand[c]>0&&canSpend(p,c,k)).sort((a,b)=>(a==='L')-(b==='L')||p.hand[b]-p.hand[a])[0];
+  if(col){let best=null;for(const t of blocked.filter(t=>t.v>4).sort((a,b)=>b.v-a.v)){const A=reach(pi,CN[t.a],-1,exS).D,B=reach(pi,CN[t.b],-1,exS).D;for(const c in CITIES){if(G.players.some(q=>q.stations.includes(c)))continue;for(const r of ADJ[c]){if(r.owner<0||r.owner===pi)continue;const x=CN[r.a],y=CN[r.b],v=Math.min(A[x]+B[y],A[y]+B[x]);if(v<=p.trains&&(!best||v<best.v))best={c,v}}}if(best)break}
+   if(best){const res=yield{m:{t:'station',city:best.c,c:col},msg:`${p.name} is building a station in ${best.c}…`,wait:1500,hl:best.c};if(res.ok)return}}}
  // hard: build first the routes that would be hardest to replace (biggest detour if a rival took them)
  let order=need,keepOrder=false;
- if(lv===2&&need.length>1){const dt=new Map();for(const r of need){const was=r.owner;r.owner=-2;let d=0;for(const t of p.tickets){if(conn(pi,t.a,t.b,exS))continue;const a=path(pi,t.a,t.b,exS);d+=a?cost(a):30}r.owner=was;dt.set(r,d)}order=need.slice().sort((x,y)=>dt.get(y)+y.len-dt.get(x)-x.len);keepOrder=true}
+ if(lv===2&&need.length>1){const dt=new Map(),open=p.tickets.filter(t=>!conn(pi,t.a,t.b,exS)).map(t=>{const pa=path(pi,t.a,t.b,exS);return{t,pa,c:pa?cost(pa):30}});for(const r of need){const was=r.owner;r.owner=-2;let d=0;for(const{t,pa,c}of open){if(!pa||!pa.includes(r)){d+=c;continue}const a=path(pi,t.a,t.b,exS);d+=a?cost(a):30}r.owner=was;dt.set(r,d)}order=need.slice().sort((x,y)=>dt.get(y)+y.len-dt.get(x)-x.len);keepOrder=true}
  if(lv===0){order=need.slice().sort(()=>rnd()-.5);keepOrder=true}
- if(!(lv===0&&rnd()<.4)&&await tryClaim(order,keepOrder))return ok()&&endTurn();
- if((lv===2?!need.length&&p.trains>=16:lv===1&&!need.length&&p.trains>=12)&&G.tdeck.length){say(`${p.name} is taking new destination tickets…`);await sleep(1400);if(!ok())return;const o=act(pi,{t:'tix'}).offer;act(pi,{t:'keep',keep:botKeep(pi,o,1)});say(G.log[0]);await sleep(1000);return ok()&&endTurn()}
+ if(!(lv===0&&rnd()<.4)&&(yield*tryClaim(order,keepOrder)))return;
+ if((lv===2?!need.length&&p.trains>=16:lv===1&&!need.length&&p.trains>=12)&&G.tdeck.length){yield*doTix();return}
  const fill=lv===0?p.trains<=3:lv===1?!need.length||p.trains<=6:!need.length||p.trains<=6||G.finalLeft>0;
- if(fill&&await tryClaim(G.routes.filter(r=>r.len>=(p.trains<=6||!G.tdeck.length||lv===0?1:lv===2?4:3))))return ok()&&endTurn();
- if(!ok())return;
- const want=new Set(need.filter(r=>r.c!=='X').map(r=>r.c));if(need.some(r=>r.c==='X')||!want.size)want.add(CC.slice().sort((a,b)=>p.hand[b]-p.hand[a])[0]);
- // hard: what is it most short of? (per colour, after Locos), and does it need Locos?
- const short={};let lacks=0,locoNeed=0;if(lv===2)for(const r of need){const c=r.c==='X'?CC.slice().sort((a,b)=>p.hand[b]-p.hand[a])[0]:r.c,d=Math.max(0,r.len-p.hand[c]-p.hand.L);short[c]=(short[c]||0)+d;lacks+=d;locoNeed+=r.f}
- const blind=lv===0&&rnd()<.4;
- let ended=false;for(let k=0;k<2;k++){let i=blind?-1:G.face.findIndex(c=>want.has(c));
-  if(lv===2){const best=G.face.map((c,j)=>({j,v:c==='L'?-1:short[c]||0})).sort((a,b)=>b.v-a.v)[0];i=best&&best.v>0?best.j:-1;if(k===0&&locoNeed>p.hand.L&&G.face.includes('L'))i=G.face.indexOf('L')}
-  else if(!blind&&i<0&&k===0&&need.some(r=>r.f))i=G.face.indexOf('L');
-  if(i<0&&!(G.deck.length+G.disc.length))break;
-  UI.pick=i>=0?i:'d';say(i>=0?`${p.name} takes the face-up ${NAME[G.face[i]]} card…`:`${p.name} draws a card from the deck…`);await sleep(1100);if(!ok())return;UI.pick=null;
-  const res=act(pi,i>=0?{t:'face',i}:{t:'deck'});if(!res.ok)break;render();if(res.end){ended=true;break}}
- if(!ended)act(pi,{t:'pass'});say(G.log[0]);await sleep(1000);if(ok())endTurn()}
+ if(fill&&(yield*tryClaim(G.routes.filter(r=>r.len>=(p.trains<=6||!G.tdeck.length||lv===0?1:lv===2?4:3)))))return;
+ yield*doDraw()}
+async function botTurn(pi){if(!G||G.over||G.turn!==pi)return;const g=G,p=G.players[pi],ok=()=>G===g&&!G.over;G.didAct=false;G.last=-1;
+ say(`${p.name} is thinking…`);await sleep(800);if(!ok())return;
+ let force=null;if(lvl(p)===3){say(`${p.name} is thinking ahead…`);await sleep(60);if(!ok())return;force=await expertChoice(pi);if(!ok())return}
+ const plan=botPlan(pi,force);let res,ended=false;
+ for(let st=plan.next();!st.done;st=plan.next(res)){const s=st.value;
+  if(!s.quiet){const hl=UI.hl;if(s.sel!=null)UI.sel=s.sel;if(s.hl)UI.hl=[s.hl];if(s.pick!=null)UI.pick=s.pick;say(s.msg);await sleep(s.wait);if(!ok())return;UI.sel=-1;UI.pick=null;if(s.hl)UI.hl=hl}
+  res=act(pi,s.m);if(res.ok&&res.end)ended=true;
+  if(res.ok&&['claim','tunnel','station'].includes(s.m.t)&&res.end){say(G.log[0]);await sleep(1500);if(!ok())return}else render()}
+ if(!ended&&!G.over)act(pi,{t:'pass'});say(G.log[0]);await sleep(1000);if(ok())endTurn()}
+
+// ---- Expert: thinks ahead. For each sensible first action it plays the rest of the game out
+// many times in instant look-ahead games and picks the action with the best average final
+// margin. It never peeks: in every look-ahead game the cards and tickets it can't see (rivals'
+// hands and tickets, the decks) are dealt again at random from everything unseen.
+const EXPERT={cands:8,rounds:[8,8,16,32],z:1,rollLv:2,ms:2500};if(AUTO&&window.__EX)Object.assign(EXPERT,window.__EX);
+function playTurnSync(pi,force){G.didAct=false;const plan=botPlan(pi,force);let res,ended=false;
+ for(let st=plan.next();!st.done;st=plan.next(res)){res=act(pi,st.value.m);if(res.ok&&res.end)ended=true}
+ if(!ended&&!G.over)act(pi,{t:'pass'})}
+// endTurn's rules without the screen: final round, too many passes, next player
+function simNext(){const n=G.players.length,p=cur();G.passes=G.didAct?0:G.passes+1;
+ if(G.finalLeft>0){if(--G.finalLeft===0){G.over=true;return}}else if(p.trains<=2)G.finalLeft=n;
+ if(G.passes>=n*2){G.over=true;return}G.turn=(G.turn+1)%n;G.draws=0;G.got=[];G.didAct=false}
+function redeal(pi){const R=G.players.filter((q,i)=>i!==pi);
+ const cards=[...G.deck];for(const q of R)for(const c in q.hand){for(let i=0;i<q.hand[c];i++)cards.push(c)}shuffle(cards.sort()); // sorted first, so nothing depends on where the cards really are
+ for(const q of R){const n=hc(q);for(const c in q.hand)q.hand[c]=0;for(let i=0;i<n;i++)q.hand[cards.pop()]++}G.deck=cards;
+ const tix=[...G.tdeck];for(const q of R)tix.push(...q.tickets);const key=t=>t.a+'|'+t.b;shuffle(tix.sort((x,y)=>key(x)<key(y)?-1:1));for(const q of R){const n=q.tickets.length;q.tickets=tix.splice(0,n)}G.tdeck=tix}
+function rollout(pi,force,seed){const G0=G,A0=ADJ,N0=ADN;G=JSON.parse(JSON.stringify(G0));G.rng=seed;G.sim=true;G.log=[];G.recap=[];
+ for(const q of G.players)q.level=EXPERT.rollLv;buildAdj();redeal(pi);
+ try{playTurnSync(pi,force);simNext();let k=0;while(!G.over&&k++<600){playTurnSync(G.turn,null);simNext()}
+  const T=totals(),mine=T[pi].tot;return mine-Math.max(...T.filter((_,i)=>i!==pi).map(t=>t.tot))}
+ finally{G=G0;ADJ=A0;ADN=N0}}
+async function expertChoice(pi){const g=G;const p=G.players[pi];
+ const need=[];for(const t of p.tickets){if(conn(pi,t.a,t.b))continue;const pa=path(pi,t.a,t.b);if(pa&&cost(pa)<=p.trains)need.push(...pa)}
+ const claims=G.routes.filter(r=>free(r,pi)&&r.len<=p.trains&&payOpts(p,r).length).sort((x,y)=>(need.includes(y)-need.includes(x))||y.len-x.len)
+  .slice(0,EXPERT.cands).map(r=>({t:'claim',r:r.id,c:pickOpt(p,r,payOpts(p,r))}));
+ const cands=[null,{t:'draw'},...claims];if(G.tdeck.length&&p.trains>=10)cands.push({t:'tix'});
+ // Each option plays the same dealt games as the bot's own move (cands[0]), so the differences
+ // are compared; weak options drop out after each round. It leaves its own move only for a clear gain.
+ const S=cands.map(f=>({f,d:0,d2:0}));let live=S.slice(1),n=0,late=false;
+ // On screen: hand back to the browser every few games so the map stays responsive, and stop
+ // starting new games after EXPERT.ms (slow phones). Tests have no clock, so seeds replay exactly.
+ const t0=AUTO?0:performance.now();let tick=t0;
+ const breathe=async()=>{if(AUTO)return true;const t=performance.now();late=t-t0>EXPERT.ms;if(t-tick>24){await new Promise(r=>setTimeout(r,0));tick=performance.now()}return G===g&&!G.over};
+ for(const k of EXPERT.rounds){for(let i=0;i<k&&!(late&&n>=8);i++){const sd=(rnd()*4294967296)|0,b=rollout(pi,null,sd),ds=[];
+   for(const c of live){if(!await breathe())return null;ds.push(rollout(pi,c.f,sd)-b)}
+   live.forEach((c,j)=>{c.d+=ds[j];c.d2+=ds[j]*ds[j]});n++}
+  for(const c of live){c.m=c.d/n;c.lo=c.m-EXPERT.z*Math.sqrt(Math.max(0,c.d2/n-c.m*c.m)/n)}
+  live=live.filter(c=>c.m>0).sort((x,y)=>y.m-x.m);if(!live.length)return null;if(late)break;live=live.slice(0,Math.ceil(live.length/2))}
+ const c=live.sort((x,y)=>y.lo-x.lo)[0];return c.lo>0?c.f:null}
 function finalPopup(p){if(HEADLESS)return;const you=p===me();
  sheet(`<h3>Final round!</h3><p>${you?'You have':p.name+' has'} only ${p.trains} train${p.trains===1?'':'s'} left.</p><p>Everyone${you?'':', including you,'} now gets <b>exactly one more turn</b>. Then the game ends and the tickets are scored.</p><p class="muted small">Tip: use your last turn to finish a ticket, or build the longest route you can afford.</p>`)}
 
@@ -470,10 +531,12 @@ function finalPopup(p){if(HEADLESS)return;const you=p===me();
 function bestTickets(pi){const p=G.players[pi];let combos=[[]];
  for(const s of p.stations){const o=[null,...G.routes.filter(r=>r.owner>=0&&r.owner!==pi&&(r.a===s||r.b===s))];const nx=[];for(const c of combos)for(const x of o)nx.push([...c,x]);combos=nx}
  let best=null;for(const c of combos){const ex=c.filter(Boolean);let sum=0,done=0;const st=p.tickets.map(t=>{const ok=conn(pi,t.a,t.b,ex);sum+=ok?t.v:-t.v;if(ok)done++;return ok});if(!best||sum>best.sum)best={sum,done,st}}return best}
+// final scores in seat order: routes + tickets + longest line (+10) + 4 per unused station
+function totals(){const rs=G.players.map((p,i)=>({i,p,t:bestTickets(i),lr:longest(i)}));const mx=Math.max(...rs.map(r=>r.lr));
+ rs.forEach(r=>{r.lb=mx>0&&r.lr===mx?10:0;r.st=(3-r.p.stations.length)*4;r.tot=r.p.score+r.t.sum+r.lb+r.st});return rs}
 function gameOver(){G.over=true;if(!HEADLESS)clearSave();if(REF)return render();showResults()}
 // The final table, worked out from the finished game (online screens do this from their own view).
-function showResults(){const rs=G.players.map((p,i)=>({i,p,t:bestTickets(i),lr:longest(i)}));const mx=Math.max(...rs.map(r=>r.lr));
- rs.forEach(r=>{r.lb=mx>0&&r.lr===mx?10:0;r.st=(3-r.p.stations.length)*4;r.tot=r.p.score+r.t.sum+r.lb+r.st});
+function showResults(){const rs=totals();
  rs.sort((a,b)=>b.tot-a.tot||b.t.done-a.t.done||b.lr-a.lr);
  if(AUTO){console.log(JSON.stringify(rs.map(r=>[r.p.name,r.p.score,r.t.sum,r.lb,r.st,r.tot,r.p.trains,r.p.tickets.length])),G.log.length);return}
  render();
@@ -750,7 +813,7 @@ function olSheet(html,onAct,onClose,lock){sheet(html,onAct,onClose,lock);documen
 function friends(code){let nick='';try{nick=localStorage.getItem('cr-nick')||''}catch(e){}const old=olSaved(),back=old&&(!code||code===old.code);
  olSheet(`<h3>Play with friends</h3>${back?`<button class="btn pri wide" data-a="back">Back to your game in room ${esc(old.code)}</button><p class="muted small">Or start something new:</p>`:''}
  <label class="lbl" for="olName">Your name</label><input class="ol-in" id="olName" maxlength="14" autocomplete="off" value="${esc(nick)}" placeholder="Name your friends will see">
- ${code?'':`<button class="btn ${back?'':'pri '}wide" data-a="create">Create a room · ${MAP_SRC[MK].name}</button><p class="muted small">You get a link to send. The map and the level of any computer players are the ones chosen on the start screen.</p>`}
+ ${code?'':`<button class="btn ${back?'':'pri '}wide" data-a="create">Create a room · ${MAP_SRC[MK].name}</button><p class="muted small">You get a link to send. The map and the level of any computer players are the ones chosen on the start screen (online, Expert plays as Hard).</p>`}
  <label class="lbl" for="olCode">${code?'Room':'Or join a room'}</label><input class="ol-in code" id="olCode" maxlength="5" autocomplete="off" autocapitalize="characters" value="${code||''}" placeholder="CODE"><button class="btn ${code&&!back?'pri ':''}wide" data-a="join">Join</button>`,
  a=>{if(a==='back')return netOpen({code:old.code,token:old.token,name:old.name});
   const name=$('olName').value.trim(),c=$('olCode').value.trim().toUpperCase();if(!name){toast('Type your name first.');return $('olName').focus()}
@@ -817,7 +880,7 @@ if(!HEADLESS){
  try{$('pracNew').hidden=!!localStorage.getItem('cr-practiced')}catch(_){}
  const showMapSel=()=>{for(const x of $('mapSel').children){x.classList.toggle('on',x.dataset.m===MK);x.setAttribute('aria-selected',x.dataset.m===MK)}$('mapName').textContent=MAP_SRC[MK].name;$('mapAbout').textContent=MAP_SRC[MK].about+(MAP_SRC[MK].longs?'. You start with one long ticket (★).':'.');$('mapThumb').innerHTML=thumbSvg(MK)};showMapSel();
  $('mapSel').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;MK=b.dataset.m;try{localStorage.setItem('cr-map',MK)}catch(_){}showMapSel()};
- const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals choose tickets that share track, favour high-scoring long routes, keep building long routes once their tickets are done and play tunnels safely.'];
+ const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals choose tickets that share track, favour high-scoring long routes, keep building long routes once their tickets are done and play tunnels safely.','Expert: rivals think ahead, playing out many possible games before each move. They never see your cards or tickets. Turns take a little longer.'];
  const drawLvl=()=>{for(const b of $('lvlSel').children){const on=+b.dataset.l===LEVEL;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.setAttribute('role','radio')}$('lvlAbout').textContent=LVD[LEVEL]};drawLvl();
  $('lvlSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LEVEL=+b.dataset.l;try{localStorage.setItem('cr-level',LEVEL)}catch(_){}drawLvl()};
  $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
