@@ -111,46 +111,66 @@ td:first-child,th:first-child{text-align:left}
 #tut.top{top:calc(12px + env(safe-area-inset-top,0px))}
 #tut.bot{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #tut p{margin:4px 0 12px}
-#start{position:fixed;inset:0;z-index:80;background:var(--head);color:#f1e6cf;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px;padding-top:calc(24px + env(safe-area-inset-top,0px))}
-#start .box{max-width:460px;width:100%;margin:auto 0}
-#start h1{font-size:40px;line-height:1.05;margin-bottom:10px}
-#start p{color:#cdd8d2;margin:0 0 22px}
-#start .lbl{color:#cdd8d2}
-#start .btn{background:transparent;color:#f1e6cf;border-color:rgba(241,230,207,.45)}
-#start .btn.on{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
-#start .btn.pri{background:var(--accent);color:#fff;border-color:transparent}
-#start .board{background:#111;border-radius:12px;border:3px solid #2b2b2b;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;box-shadow:inset 0 0 20px rgba(0,0,0,.8);margin-bottom:14px}
-#start .bh{display:flex;justify-content:space-between;padding:8px 10px;background:#1b1b1b;color:#ffb72b;letter-spacing:.2em;font-size:11px}
-#start .row-d{display:grid;grid-template-columns:48px 1fr 22px;gap:8px;align-items:center;width:100%;padding:9px 10px;border:0;border-top:1px solid #2a2a2a;background:transparent;text-align:left;cursor:pointer;font:inherit;color:inherit}
-#start .row-d.on{background:#3a2f0d}
-#start .row-d:focus-visible{outline:2px solid #ffb72b;outline-offset:-2px}
-#start .row-d .t,#start .row-d .pf{color:#ffb72b;font-size:13px}#start .row-d .pf{text-align:right}
-#start .row-d .n{color:#ffd76a;font-weight:700;letter-spacing:.06em;font-size:14px}#start .row-d .d{display:block;color:#d8c38a;font-size:11.5px}
-#start .row-d.on .n:after{content:" ◀";color:#ffb72b}
-#start .pick{display:flex;gap:12px;align-items:center;margin-bottom:16px}
-#start .thumb{width:150px;height:108px;border-radius:10px;overflow:hidden;flex:none;border:2px solid #ffb72b;background:#7eaecf}
-#start .thumb svg{display:block;width:100%;height:100%}
-#start .pick b{font-family:"Zilla Slab",Georgia,serif;font-size:20px}#start .pick p{font-size:13px;margin:2px 0 0}
-#start .cont{display:flex;gap:12px;align-items:center;width:100%;margin-bottom:16px;padding:10px;border-radius:14px;border:1px solid rgba(255,183,43,.6);background:rgba(255,183,43,.14);color:inherit;font:inherit;text-align:left;cursor:pointer}
-#start .cont .ct{width:64px;height:44px;border-radius:8px;overflow:hidden;flex:none}#start .cont .ct svg{display:block;width:100%;height:100%}
-#start .cont .cx{flex:1}#start .cont small{display:block;color:#cdd8d2;font-size:12.5px}#start .cont .go{font-size:24px;color:#ffb72b}
-#start .avs{display:flex;justify-content:space-between;margin-bottom:16px}
-#start .av{display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;background:none;border:0;color:#f1e6cf;font:13px inherit;cursor:pointer;padding:0}
-#start .av .c{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid rgba(241,230,207,.25);background:rgba(255,255,255,.06)}
-#start .av.on .c{border-color:#ffb72b;box-shadow:0 0 0 3px rgba(255,183,43,.25)}#start .av:not(.on){opacity:.45}
-#start .lvl{display:flex;border:1.5px solid rgba(255,183,43,.5);border-radius:10px;overflow:hidden;margin-bottom:6px}
-#start .lvl button{flex:1;padding:9px 4px;background:transparent;border:0;color:#f1e6cf;font:700 14px "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+#start{position:fixed;inset:0;z-index:80;background:var(--head);color:#f1e6cf;overflow-y:auto;box-sizing:border-box}
+#start *{box-sizing:border-box}#start [hidden]{display:none!important}
+#start h1{margin:0;line-height:1.05}#start p{color:#cdd8d2;margin:0}#start small{color:#cdd8d2}
+#start button{font:inherit;color:inherit;cursor:pointer}#start button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* step 1: the picture, and what to play */
+#home{min-height:100%;display:flex;flex-direction:column}
+#home .hero{flex:1;min-height:110px;position:relative;overflow:hidden}#home .hero svg{position:absolute;inset:0;width:100%;height:100%}
+#home .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,var(--head) 97%)}
+#home h1{position:absolute;bottom:6px;left:0;right:0;z-index:1;text-align:center;font-size:clamp(30px,10vw,44px)}
+#home .go-list{display:flex;flex-direction:column;gap:10px;width:100%;max-width:460px;margin:0 auto;padding:8px 18px calc(16px + env(safe-area-inset-bottom,0px))}
+#start .bt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid rgba(255,183,43,.55);background:rgba(255,183,43,.08);border-radius:13px;padding:10px 16px}
+#start .bt>span:not(.ct){flex:1;min-width:0}#start .bt b{font-size:17px}#start .bt small{display:block;font-size:13px}#start .bt i{font-style:normal;font-size:26px;line-height:1;color:#ffb72b}
+#start .bt:hover{background:rgba(255,183,43,.16)}#start .bt.pri{background:#ffb72b;border-color:#ffb72b;color:#1d1408}#start .bt.pri small,#start .bt.pri i{color:#1d1408}
+#start .bt em{font-style:normal;font-size:11.5px;font-weight:700;background:#ffb72b;color:#1d1408;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+#start .cont{background:rgba(255,183,43,.16);padding:7px 16px 7px 10px}#start .cont .ct{width:56px;height:40px;border-radius:8px;overflow:hidden;flex:none}#start .cont .ct svg{display:block;width:100%;height:100%}
+/* step 2: map, rivals and level */
+#setup{min-height:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 18px calc(16px + env(safe-area-inset-bottom,0px))}
+#start .bk{display:flex;align-items:center;gap:6px}#start .bk h1{font-size:25px}#start .bk button{border:0;background:none;color:#ffb72b;font-size:34px;line-height:1;width:40px;height:40px;margin-left:-12px;padding:0 0 5px}
+#start .opts{display:flex;flex-direction:column;gap:11px}
+.board{background:#111;border-radius:12px;border:3px solid #2b2b2b;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden;box-shadow:inset 0 0 20px rgba(0,0,0,.8);flex:none}
+.board .bh{display:flex;justify-content:space-between;padding:6px 10px;background:#1b1b1b;color:#ffb72b;letter-spacing:.2em;font-size:11px}
+#start .row-d{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;width:100%;min-height:36px;padding:3px 10px;border:0;border-top:1px solid #2a2a2a;background:transparent;text-align:left;color:#ffb72b;font-size:13px}
+#start .row-d.on{background:#3a2f0d}#start .row-d:focus-visible{outline-color:#ffb72b;outline-offset:-2px}
+.row-d .n{color:#ffd76a;font-weight:700;letter-spacing:.06em;font-size:14px}.row-d .d{display:none;color:#d8c38a;font-size:11.5px}
+.row-d.on .n:after{content:" ◀";color:#ffb72b}
+#start .pick{display:flex;gap:10px;align-items:center}#start .pick .thumb{width:92px;height:62px;border-radius:9px;overflow:hidden;flex:none;border:2px solid #ffb72b;background:#7eaecf}
+.thumb svg{display:block;width:100%;height:100%}#start .pick p{font-size:13px;line-height:1.35}
+#start .avs{display:flex;justify-content:space-between}
+#start .av{display:flex;flex-direction:column;align-items:center;gap:3px;width:62px;background:none;border:0;font-size:12.5px;padding:0;position:relative}
+.tile{width:46px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(241,230,207,.25);background:#e9dfc9}
+.av.on .tile{border-color:#ffb72b}.av:not(.on){opacity:.42}.av:not(.on) .tile{background:rgba(241,230,207,.35)}
+.av u{position:absolute;right:1px;top:-6px;width:18px;height:18px;border-radius:50%;background:#ffb72b;color:#1d1408;font-size:11px;line-height:18px;text-decoration:none}
+#start .lvl{display:flex;border:1.5px solid rgba(255,183,43,.5);border-radius:10px;overflow:hidden}
+#start .lvl button{flex:1;padding:9px 4px;background:transparent;border:0;font-weight:700;font-size:14px}
 #start .lvl button+button{border-left:1.5px solid rgba(255,183,43,.5)}
-#start .lvl button.on{background:#ffb72b;color:#1d1408}
-#start .lvl button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
-#start .lvd{font-size:12.5px;margin:0 0 16px}
-#start .tut{display:flex;align-items:center;gap:12px;margin-bottom:16px;cursor:pointer}#start .tut span{flex:1}#start .tut small{display:block;color:#cdd8d2;font-size:13px}
-#start .tut input{position:absolute;opacity:0;pointer-events:none}#start .tut i{width:46px;height:26px;border-radius:99px;background:rgba(241,230,207,.25);position:relative;flex:none;transition:background .2s}
-#start .tut i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
-#start .prac{width:100%;background:rgba(255,183,43,.08);border:1.5px solid rgba(255,183,43,.55);border-radius:12px;padding:11px 14px;color:inherit;text-align:left;font:inherit}
-#start .prac:hover{background:rgba(255,183,43,.16)}#start .prac:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#start .prac i{width:auto;height:auto;background:none;font-style:normal;font-size:26px;color:#ffb72b}#start .prac i:after{display:none}
-#start .prac em{font-style:normal;font-size:11.5px;font-weight:700;background:#ffb72b;color:#1d1408;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+#start .lvl button.on{background:#ffb72b;color:#1d1408}#start .lvl button:focus-visible{outline-offset:-3px}
+#start .lvd{font-size:12.5px;line-height:1.35;min-height:2.7em}
+#start .board-go{width:100%;border:0;border-radius:11px;background:#ffb72b;color:#1d1408;font-weight:700;font-size:18px;padding:12px}
+@media (min-height:740px) and (orientation:portrait){.row-d .d{display:block}#start .row-d{min-height:48px}#setup{gap:18px}#start .opts{gap:16px}}
+@media (max-height:640px) and (orientation:portrait){#start .row-d{min-height:31px}#start .lvd{display:none}#start .pick p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#setup{gap:8px;padding-top:4px;padding-bottom:10px}#start .opts{gap:9px}}
+@media (orientation:landscape) and (min-width:560px){
+ #home{flex-direction:row;height:100%}#home .hero:after{background:linear-gradient(transparent 45%,var(--head) 97%),linear-gradient(90deg,transparent 70%,var(--head) 99%)}
+ #home h1{font-size:clamp(28px,4.6vw,60px);bottom:14px}
+ #home .go-list{width:44%;margin:auto 0;padding-top:16px}
+ #setup{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:auto auto;column-gap:28px;align-content:center;align-items:start}#start .bk{grid-column:1/3}
+ #setup{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));row-gap:8px}
+}
+@media (orientation:landscape) and (min-height:620px){.row-d .d{display:block}#start .row-d{min-height:54px}#start .opts{gap:18px}#start .bt{padding:14px 18px}}
+/* choosing a colour: in the waiting room and before a game against the computer */
+.cols{display:flex;gap:8px;margin:8px 0 2px}.cols button{flex:1;max-width:64px;border:0;background:none;padding:0;cursor:pointer}.cols .tile{width:100%;border-color:var(--line)}
+.cols button.on .tile{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.cols button:disabled{opacity:.25;cursor:default}
+.ol-map{display:flex;gap:10px;align-items:center;margin:8px 0}.ol-map .thumb{width:92px;height:62px;border-radius:9px;overflow:hidden;flex:none;border:1px solid var(--line)}.ol-map>div:last-child{flex:1;min-width:0}
+.ol-map select{width:100%;font:inherit;font-weight:700;padding:8px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-top:3px}
+/* quick reactions in online games */
+#reBtn{display:none;font-size:17px;padding:0}body.net #reBtn{display:block}
+#rePop{position:fixed;z-index:70;display:none;gap:2px;padding:5px;border-radius:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.4)}#rePop.open{display:flex}
+#rePop button{width:42px;height:42px;border:0;border-radius:10px;background:none;font-size:24px;line-height:1;cursor:pointer;padding:0;color:inherit}#rePop button:hover{background:var(--bg)}#rePop .mu{font-size:17px;border-left:1px solid var(--line);border-radius:0}
+.rx{position:fixed;z-index:72;pointer-events:none;font-size:32px;line-height:1;padding:6px 8px;border-radius:14px;background:var(--panel);border:2px solid var(--c);box-shadow:0 4px 14px rgba(0,0,0,.4);transform:translateX(-50%);animation:rx 3.4s both}
+@keyframes rx{0%{opacity:0;scale:.4}8%{opacity:1;scale:1.15}14%{scale:1}88%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.rx{animation-name:rxs}@keyframes rxs{0%,90%{opacity:1}100%{opacity:0}}}
 body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 .ol-in{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 12px;margin:4px 0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .ol-in.code{letter-spacing:.3em;text-transform:uppercase;font-weight:700}
@@ -160,12 +180,6 @@ body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 .pulse{animation:pulse 1.1s ease-in-out infinite;outline:3px solid var(--accent);outline-offset:2px}
 #tut.shake{animation:shake .45s}@keyframes shake{20%,60%{translate:-9px 0}40%,80%{translate:9px 0}}
 @keyframes pulse{50%{outline-color:transparent;transform:scale(1.06)}}
-#start .tut input:checked+i{background:#ffb72b}#start .tut input:checked+i:after{left:23px}#start .tut input:focus-visible+i{outline:2px solid #ffb72b;outline-offset:2px}
-@media (min-width:900px) and (orientation:landscape){
- #start .box{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;column-gap:32px;align-items:start;grid-template-areas:"h h" "p p" "c c" "b k" "b l" "b o" "b v" "b a" "b t" "b f" "b g"}
- #start h1{grid-area:h}#start .box>p{grid-area:p}#contBox{grid-area:c}#start .board{grid-area:b}#start .pick{grid-area:k}#start .box>.lbl{grid-area:l}#opp{grid-area:o}#lvlSel{grid-area:v}#start .box>#lvlAbout{grid-area:a}#start .tut{grid-area:t}#frBtn{grid-area:f!important}#play{grid-area:g}
-}
-#start .board-go{background:#ffb72b!important;color:#1d1408!important;font-size:17px;padding:15px}
 .rail{height:6px;margin:18px 0;background:repeating-linear-gradient(90deg,#f1e6cf 0 18px,transparent 18px 26px);opacity:.6;border-radius:3px}
 .menu .btn{display:block;width:100%;margin-top:8px;text-align:left}
 .tray .lbl{margin:0}
@@ -195,7 +209,7 @@ body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 </head>
 <body>
 <div id="app">
-<div class="top"><button class="ib" id="menuBtn" aria-label="Menu">☰</button><div class="players" id="players"></div></div>
+<div class="top"><button class="ib" id="menuBtn" aria-label="Menu">☰</button><div class="players" id="players"></div><button class="ib" id="reBtn" aria-label="Send a reaction">🙂</button></div>
 <div id="mapWrap"><div id="map"></div></div>
 <div id="ticker" role="status" aria-live="polite" title="Tap for the game log"></div>
 <div class="tray">
@@ -207,20 +221,25 @@ body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 </div>
 <div id="scrim"></div><div id="sheet"></div><div id="toast"></div>
 <div id="tutBg"></div><div id="tut"></div>
-<div id="start"><div class="box">
-<h1>Continental Rails</h1>
-<p>Lay track across Europe and Greece against computer rivals. Pick your departure.</p>
-<div id="contBox" hidden><button class="cont" id="cont"><span class="ct" id="contThumb"></span><span class="cx"><b>Continue your journey</b><small id="contInfo"></small></span><span class="go">›</span></button></div>
-<div class="board" role="listbox" aria-label="Maps"><div class="bh"><span>DEPARTURES</span><span>PLATFORM</span></div><div id="mapSel"></div></div>
-<div class="pick"><div class="thumb" id="mapThumb"></div><div><b id="mapName"></b><p id="mapAbout"></p></div></div>
-<div class="lbl">Travelling with</div>
-<div id="opp" class="avs" role="group" aria-label="Opponents"></div>
+<div id="rePop" role="menu" aria-label="Quick reactions"></div>
+<div id="start">
+<div id="home"><div class="hero"><div id="heroMap"></div><h1>Continental Rails</h1></div>
+<div class="go-list">
+<div id="contBox" hidden><button class="bt cont" id="cont"><span class="ct" id="contThumb"></span><span><b>Continue your journey</b><small id="contInfo"></small></span><i aria-hidden="true">›</i></button></div>
+<button class="bt pri" id="soloBtn"><span><b>Play the computer</b><small id="soloInfo"></small></span><i aria-hidden="true">›</i></button>
+<button class="bt" id="frBtn"><span><b>Play with friends</b><small id="frInfo"></small></span><i aria-hidden="true">›</i></button>
+<button class="bt" id="pracBtn"><span><b>Practice run<em id="pracNew">New here? Start with this</em></b><small>Two minutes: finish your first ticket</small></span><i aria-hidden="true">›</i></button>
+</div></div>
+<div id="setup" hidden><div class="bk"><button id="homeBtn" aria-label="Back">‹</button><h1>Pick your departure</h1></div>
+<div class="board" role="listbox" aria-label="Maps"><div class="bh"><span>DEPARTURES</span><span>CITIES</span></div><div id="mapSel"></div></div>
+<div class="opts">
+<div class="pick"><div class="thumb" id="mapThumb"></div><p id="mapAbout"></p></div>
+<div id="opp" class="avs" role="group" aria-label="You and your opponents"></div>
 <div class="lvl" id="lvlSel" role="radiogroup" aria-label="Opponent level"><button data-l="0">Easy</button><button data-l="1">Normal</button><button data-l="2">Hard</button><button data-l="3">Expert</button></div>
 <p class="lvd" id="lvlAbout"></p>
-<button class="tut prac" id="pracBtn" type="button"><span><b>Practice run <em id="pracNew">New here? Start with this</em></b><small>Two minutes: finish your first ticket, step by step</small></span><i aria-hidden="true">›</i></button>
-<button class="tut prac" id="frBtn" type="button"><span><b>Play with friends</b><small id="frInfo"></small></span><i aria-hidden="true">›</i></button>
-<button class="btn pri wide board-go" id="play">Board the train →</button>
+<button class="board-go" id="play">Board the train →</button>
 </div></div>
+</div>
 <script>
 const AUTO=typeof window!=='undefined'&&window.__AUTO===true;
 // REF: this script runs on the server as the referee of an online game (server/build.js wraps it):
@@ -254,7 +273,7 @@ const RELIEF='data:image/webp;base64,UklGRvb9AgBXRUJQVlA4IOr9AgAwUg6dASpgCRoEPp1
 const C48=Math.cos(48*Math.PI/180),RBOX=[(-24+9.6)*C48*19.5+14,(61-66)*19.5+8,80*C48*19.5,35*19.5];
 for(const k of ['classic','full'])Object.assign(MAP_SRC[k],{relief:true,rbox:RBOX});
 // one line each for the departures board on the start screen
-const SHORT={c1910:'Europe in 1910, Lisbon to Moscow',classic:'The compact 29-city board',full:'Ireland to Russia and Turkey',balkans:'Venice to Istanbul, with all of Greece',aegean:'Greece and its neighbours',attica:'Corinth to Sounion and the islands'};
+const SHORT={c1910:'Europe in 1910, Lisbon to Moscow',classic:'The compact 29-city board',full:'Ireland to Russia and Turkey',balkans:'Venice to Istanbul and Crete',aegean:'Greece and its neighbours',attica:'Corinth to Sounion, islands'};
 const PCOL=['#00a3b4','#8e3fb8','#7a4a2c','#4b5d6b','#7c8f1e'];
 const BOTS=['Ada','Brunel','Cugnot','Diesel'];
 const TUT=[
@@ -271,6 +290,8 @@ const TUT=[
 ['players','The last turns','When someone has 2 or fewer trains left, everyone gets one final turn. Then tickets are scored and the longest continuous line earns 10 bonus points. Good luck!']];
 
 let G,ADJ,SH=null,NB=2,FAST=false,MK='c1910',LEVEL=1;try{MK=localStorage.getItem('cr-map')||'c1910';NB=+localStorage.getItem('cr-nb')||2;const l=localStorage.getItem('cr-level');if(l!==null)LEVEL=+l}catch(e){}
+// your colour against the computer, and the one you ask for in online rooms (a place in PCOL)
+let MYC=0;try{const c=+localStorage.getItem('cr-color');if(PCOL[c])MYC=c}catch(e){}
 // Seeded random numbers (mulberry32). The state G.rng is part of the game, so a game is
 // replayable from its seed and a saved game carries on the same way. Every shuffle and every
 // random choice a bot makes goes through rnd(). The online referee uses the system's secure random
@@ -402,10 +423,10 @@ function view(pi){const v=JSON.parse(JSON.stringify(G));delete v.seed;delete v.r
  v.deck=G.deck.length;v.disc=G.disc.length;v.tdeck=G.tdeck.length;if(G.offer&&G.turn!==pi)v.offer=G.offer.length;
  v.players.forEach((q,i)=>{if(i===pi)return;q.cards=hc(G.players[i]);q.hand=null;q.ntix=q.tickets.length;if(!G.over)q.tickets=null;q.start=q.start?q.start.length:null});return v}
 
-// seats (online): [{name, bot}] in turn order; without it, you and nb computer players.
-function newGame(nb,seats){if(seats)nb=seats.length-1;const n=nb+1,tr=MAP.trains[n],seed=newSeed();resetUI();
+// seats (online): [{name, bot, color}] in turn order; without it, you and nb computer players.
+function newGame(nb,seats){if(seats)nb=seats.length-1;const n=nb+1,tr=MAP.trains[n],seed=newSeed(),cols=seats?seats.map((s,i)=>s.color!=null?s.color:i):[MYC,...PCOL.keys()].filter((c,i,a)=>a.indexOf(c)===i);resetUI();
  G={seed,rng:seed,routes:ROUTES.map(r=>({...r,owner:-1})),deck:[],disc:[],face:[],tdeck:[],startTrains:tr,turn:0,draws:0,finalLeft:-1,passes:0,didAct:false,over:false,log:[],recap:[],n:0,ends:Array(n).fill(-1),got:[],tun:null,offer:null,last:-1,
-  level:LEVEL,players:Array.from({length:n},(_,i)=>({name:seats?seats[i].name:i?BOTS[i-1]:'You',isBot:seats?!!seats[i].bot:i>0||AUTO,...(AUTO&&window.__LV?{level:window.__LV[i]}:{}),color:PCOL[i],hand:Object.fromEntries([...CC,'L'].map(c=>[c,0])),tickets:[],trains:tr,stations:[],score:0}))};
+  level:LEVEL,players:Array.from({length:n},(_,i)=>({name:seats?seats[i].name:i?BOTS[i-1]:'You',isBot:seats?!!seats[i].bot:i>0||AUTO,...(AUTO&&window.__LV?{level:window.__LV[i]}:{}),color:PCOL[cols[i]],hand:Object.fromEntries([...CC,'L'].map(c=>[c,0])),tickets:[],trains:tr,stations:[],score:0}))};
  G.tdeck=shuffle(MAP.pairs.map(t=>({...t}))).slice(0,MAP.deck);
  buildAdj();for(const c of CC)for(let i=0;i<12;i++)G.deck.push(c);for(let i=0;i<14;i++)G.deck.push('L');shuffle(G.deck);
  for(const p of G.players)for(let i=0;i<4;i++)p.hand[drawCard()]++;
@@ -542,7 +563,7 @@ function showResults(){const rs=totals();
  render();
  sheet(`<h3>${rs[0].i===ME?'You win!':rs[0].p.name+' wins'}</h3><table><tr><th></th><th>Routes</th><th>Tickets</th><th>Done</th><th>Longest</th><th>Stations</th><th>Total</th></tr>${rs.map(r=>`<tr><td><span class="dot" style="display:inline-block;background:${r.p.color}"></span> ${r.p.name}</td><td>${r.p.score}</td><td>${r.t.sum}</td><td>${r.t.done}/${r.p.tickets.length}</td><td>${r.lb}</td><td>${r.st}</td><td><b>${r.tot}</b></td></tr>`).join('')}</table>
  ${rs.map(r=>`<p class="small"><b>${r.i!==ME?r.p.name+'’s':'Your'} tickets:</b> ${r.p.tickets.map((t,k)=>`${r.t.st[k]?'✓':'✗'} ${t.long?'★ ':''}${t.a}–${t.b} (${r.t.st[k]?'+':'−'}${t.v})`).join(', ')}</p>`).join('')}
- <button class="btn pri wide" data-a="new">Play again</button>`,a=>{closeSheet();if(a==='new'){if(NET)NET.end();showStart()}},null,false)}
+ <button class="btn pri wide" data-a="new">Play again</button>${NET?'<button class="btn wide" data-a="quit">Leave the room</button>':''}`,a=>{if(NET)return a==='new'?netAgain():netQuit();closeSheet();if(a==='new')showStart('setup')},null,false);againBtn()}
 
 // ---- UI
 function toast(m){if(HEADLESS)return;const t=$('toast');t.textContent=m;{const tr=$('tut'),r=tr.classList.contains('open')&&tr.getBoundingClientRect();t.style.top=r&&r.top<140?(r.bottom+10)+'px':''}t.classList.add('open');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('open'),2200)}
@@ -608,7 +629,7 @@ const TRAIN='<svg width="13" height="9" viewBox="0 0 13 9" aria-hidden="true"><r
 // News ticker under the map: whose turn it is, what they are doing, and (on your
 // turn) what your rivals did since your last turn, scrolling like TV news.
 function ticker(mt){let tag,col='var(--accent)',txt,btn='';
- if(G.over){tag='Game over';txt='Final scores are in. Tap for the game log.'}
+ if(G.over){tag='Game over';txt='Final scores are in. Tap for the game log.';btn='<button class="tb" data-a="res">Results</button>'}
  else if(NET&&!NET.on){tag='Offline';col='#c62828';txt='Connection lost. Trying to get back to your game…'}
  else if(UI.busy){tag='Start';txt='Choose your starting tickets.'}
  else if(NET&&G.players.some(p=>p.start)){tag='Start';txt='Waiting for '+G.players.filter(p=>p.start).map(p=>p.name).join(', ')+' to choose tickets.'}
@@ -666,8 +687,8 @@ const SAVE='cr-save';
 function saveGame(){if(HEADLESS||NET||!G||G.over||UI.busy||G.practice)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),G}))}catch(e){}}
 function clearSave(){try{localStorage.removeItem(SAVE)}catch(e){}}
 function savedGame(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s&&s.v===1&&s.G&&!s.G.over&&MAP_SRC[s.G.map]?s:null}catch(e){return null}}
-function showCont(){{const o=olSaved();$('frInfo').textContent=o?`Tap to go back to your game in room ${o.code}`:'Live over the internet: send them a link, 2 to 5 players'}const s=savedGame();$('contBox').hidden=!s;if(!s)return;const g=s.G,me0=g.players[0],min=Math.round((Date.now()-s.t)/60000),ago=min<1?'just now':min<60?min+' min ago':min<1440?Math.round(min/60)+' h ago':Math.round(min/1440)+' days ago';
- $('contInfo').textContent=`${MAP_SRC[g.map].name} · ${g.players.length} players · ${['easy','normal','hard'][g.level!=null?g.level:1]} · your score ${me0.score} · ${me0.trains} trains left · saved ${ago}`;$('contThumb').innerHTML=thumbSvg(g.map)}
+function showCont(){{const o=olSaved();$('frInfo').textContent=o?`Back to room ${o.code}`:'Send a link, 2 to 5 players'}const s=savedGame();$('contBox').hidden=!s;if(!s)return;const g=s.G,me0=g.players[0],min=Math.round((Date.now()-s.t)/60000),ago=min<1?'just now':min<60?min+' min ago':min<1440?Math.round(min/60)+' h ago':Math.round(min/1440)+' days ago';
+ $('contInfo').textContent=`${MAP_SRC[g.map].name} · ${me0.score} point${me0.score===1?'':'s'} · saved ${ago}`;$('contThumb').innerHTML=thumbSvg(g.map)}
 // A small picture of a map for the start screen, drawn from its own data.
 function thumbSvg(k){const m=MAP_SRC[k],[x0,y0,w,h]=m.vb,C=m.cities;let s=`<svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
  if(m.relief)s+=`<image href="${RELIEF}" x="${m.rbox[0]}" y="${m.rbox[1]}" width="${m.rbox[2]}" height="${m.rbox[3]}" preserveAspectRatio="none"${m.sepia?' style="filter:sepia(.55) saturate(.75)"':''}/>`;
@@ -678,7 +699,16 @@ const LOCO='<svg viewBox="0 0 24 16" width="26" height="18" aria-hidden="true"><
 function continueGame(){PR=null;closeTut();const s=savedGame();if(!s)return showCont();$('start').style.display='none';useMap(s.G.map);G=s.G;resetUI();for(const k of ['say','pick','sel','hl','mode','hint','busy'])delete G[k];
  if(G.rng==null)G.seed=G.rng=newSeed();G.got=G.got||[];G.tun=null;G.offer=null;for(const p of G.players)p.start=null;if(!G.ends){G.n=0;G.ends=G.players.map(()=>-1);G.recap=[]}NB=G.players.length-1;buildAdj();ticker.html=null;
  setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();toast('Welcome back! Your game continues.');if(cur().isBot)setTimeout(()=>botTurn(G.turn),DELAY+600)}
-function showStart(){closeTut();showCont();$('toast').classList.remove('open');$('start').style.display='flex'}
+function showStart(v){closeTut();showCont();startView(v);$('toast').classList.remove('open');$('start').style.display='block'}
+// Step 1 ('home': what to play) or step 2 ('setup': map, rivals, level) of the start screen.
+function startView(v){const two=v==='setup';$('home').hidden=two;$('setup').hidden=!two;$('start').scrollTop=0;
+ if(!two){$('soloInfo').textContent=`${MAP_SRC[MK].name} · ${NB} rival${NB>1?'s':''} · ${LVN[LEVEL]}`;if($('heroMap').dataset.m!==MK){$('heroMap').dataset.m=MK;$('heroMap').innerHTML=thumbSvg(MK)}}}
+const LVN=['Easy','Normal','Hard','Expert'];
+// Five locomotives to choose a colour from; taken(c) = someone else has it.
+const colBtns=(cur,taken=()=>false)=>`<div class="cols" role="group" aria-label="Your colour">${PCOL.map((c,i)=>`<button data-a="col" data-c="${i}" class="${i===cur?'on':''}" aria-label="${CNAME[i]}" aria-pressed="${i===cur}" ${taken(i)?'disabled':''}><span class="tile" style="color:${c}">${LOCO}</span></button>`).join('')}</div>`;
+const CNAME=['Teal','Purple','Brown','Slate','Olive'];
+function setMyc(c){MYC=c;try{localStorage.setItem('cr-color',c)}catch(e){}if(!HEADLESS)drawOpp()}
+function drawOpp(){const c=[MYC,...PCOL.keys()].filter((x,i,a)=>a.indexOf(x)===i);$('opp').innerHTML=['You',...BOTS].map((n,i)=>`<button class="av${i<=NB?' on':''}" data-n="${i}" ${i?`aria-pressed="${i<=NB}"`:'aria-label="You: change your colour"'}><span class="tile" style="color:${PCOL[c[i]]}">${LOCO}</span>${n}${i?'':'<u aria-hidden="true">✎</u>'}</button>`).join('')}
 function begin(){PR=null;closeTut();if(savedGame()&&!confirm('Start a new game? Your saved game will be replaced.'))return;clearSave();$('start').style.display='none';useMap(MK);newGame(NB);G.map=MK;ticker.html=null;setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'));render();if(ZM!=='whole')setTimeout(()=>toast('Drag to move the map, pinch to zoom.'),1200);askStart()}
 
 function onRoute(id){if(PR&&!prWants('claim:'+id))return;const r=G.routes[id],p=me();UI.sel=id;render();if(PR)prPause();
@@ -811,9 +841,9 @@ const olSave=o=>{try{o?localStorage.setItem('cr-online',JSON.stringify(o)):local
 function olSheet(html,onAct,onClose,lock){sheet(html,onAct,onClose,lock);document.body.classList.add('ol');const b=$('sheet').querySelector('.btn[data-close]');if(b)b.textContent='Close'}
 // First window: your name, then make a room, join one with a code, or go back to a running game.
 function friends(code){let nick='';try{nick=localStorage.getItem('cr-nick')||''}catch(e){}const old=olSaved(),back=old&&(!code||code===old.code);
- olSheet(`<h3>Play with friends</h3>${back?`<button class="btn pri wide" data-a="back">Back to your game in room ${esc(old.code)}</button><p class="muted small">Or start something new:</p>`:''}
+ olSheet(`<h3>Play with friends</h3>${back?`<button class="btn pri wide" data-a="back">Back to room ${esc(old.code)}</button><p class="muted small">Or start something new:</p>`:''}
  <label class="lbl" for="olName">Your name</label><input class="ol-in" id="olName" maxlength="14" autocomplete="off" value="${esc(nick)}" placeholder="Name your friends will see">
- ${code?'':`<button class="btn ${back?'':'pri '}wide" data-a="create">Create a room · ${MAP_SRC[MK].name}</button><p class="muted small">You get a link to send. The map and the level of any computer players are the ones chosen on the start screen (online, Expert plays as Hard).</p>`}
+ ${code?'':`<button class="btn ${back?'':'pri '}wide" data-a="create">Create a room</button><p class="muted small">You get a link to send. Pick the map and your colour in the waiting room.</p>`}
  <label class="lbl" for="olCode">${code?'Room':'Or join a room'}</label><input class="ol-in code" id="olCode" maxlength="5" autocomplete="off" autocapitalize="characters" value="${code||''}" placeholder="CODE"><button class="btn ${code&&!back?'pri ':''}wide" data-a="join">Join</button>`,
  a=>{if(a==='back')return netOpen({code:old.code,token:old.token,name:old.name});
   const name=$('olName').value.trim(),c=$('olCode').value.trim().toUpperCase();if(!name){toast('Type your name first.');return $('olName').focus()}
@@ -822,11 +852,11 @@ function friends(code){let nick='';try{nick=localStorage.getItem('cr-nick')||''}
   else{if(!/^[A-Z0-9]{5}$/.test(c)){toast('A room code has 5 letters or numbers.');return $('olCode').focus()}netOpen({code:c,name})}})}
 function netOpen(o){if(NET)NET.end();PR=null;closeTut();try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  const N=NET={...o,on:false,seat:-1,wait:0,id:0,cb:null,tries:0,room:null,playing:false,pilot:-1,heard:0,ws:null,redial:0,
-  here:i=>{const s=N.room&&N.room.seats[i];return!s||(s.on&&!s.left)},
+  here:i=>{if(G&&G.over)return true;const s=N.room&&N.room.seats[i];return!s||(s.on&&!s.left)},
   say:m=>{if(N.ws&&N.ws.readyState===1)N.ws.send(JSON.stringify(m))},
   move:(m,cb)=>{if(!N.on||N.wait)return;N.wait=++N.id;N.cb=cb;N.say({t:'move',id:N.wait,m});render()},
   dial:()=>{clearTimeout(N.redial);const ws=N.ws=new WebSocket(SERVER+'/room/'+N.code);
-   ws.onopen=()=>N.say({t:'hello',v:PROTO,name:N.name,...(N.token?{token:N.token}:N.create?{create:N.create}:{})});
+   ws.onopen=()=>N.say({t:'hello',v:PROTO,name:N.name,color:MYC,...(N.token?{token:N.token}:N.create?{create:N.create}:{})});
    ws.onmessage=e=>{if(NET!==N||N.ws!==ws)return;N.heard=Date.now();netGot(N,JSON.parse(e.data))};
    ws.onclose=()=>{if(NET!==N||N.ws!==ws)return;const was=N.on;N.on=false;N.wait=0;N.cb=null;N.tries++;
     if(!N.token&&N.tries>=3)return netFail('The game server can’t be reached. Check your connection and try again.');
@@ -834,36 +864,60 @@ function netOpen(o){if(NET)NET.end();PR=null;closeTut();try{if(location.hash)his
   // phones cut the connection of a page in the background: check it the moment it comes back
   check:()=>{if(document.visibilityState==='hidden')return;if(!N.on)return N.ws&&N.ws.readyState===0?0:N.dial();const t=Date.now();N.say({t:'ping'});setTimeout(()=>{if(NET===N&&N.on&&N.heard<t)N.drop()},5000)},
   drop:()=>{const w=N.ws;w.close();w.onclose&&w.onclose();w.onclose=null},
-  end:()=>{NET=null;clearTimeout(N.redial);clearInterval(N.beat);document.removeEventListener('visibilitychange',N.check);const w=N.ws;setTimeout(()=>w&&w.close(),200);ME=0;document.title='Continental Rails';if(N.playing){G=null;resetUI()}}};
+  end:()=>{NET=null;clearTimeout(N.redial);clearInterval(N.beat);document.removeEventListener('visibilitychange',N.check);const w=N.ws;setTimeout(()=>w&&w.close(),200);ME=0;document.title='Continental Rails';document.body.classList.remove('net');$('rePop').classList.remove('open');if(N.playing){G=null;resetUI()}}};
  N.beat=setInterval(N.check,25000);document.addEventListener('visibilitychange',N.check);N.dial();lobby()}
 function netFail(msg){const N=NET;if(!N)return;N.end();closeSheet();showStart();olSheet(`<h3>Play with friends</h3><p>${esc(msg)}</p><button class="btn pri wide" data-a="again">Try again</button>`,()=>friends())}
 function netGot(N,o){
- if(o.t==='welcome'){N.on=true;N.tries=0;N.seat=ME=o.seat;N.token=o.token;olSave({code:N.code,token:N.token,name:N.name})}
- else if(o.t==='room'){N.room=o.room;if(!o.room.started)lobby();else if(N.playing)render()}
+ if(o.t==='welcome'){N.on=true;N.tries=0;N.seat=o.seat;if(!N.playing)ME=o.seat;N.token=o.token;olSave({code:N.code,token:N.token,name:N.name})}
+ else if(o.t==='room'){N.room=o.room;
+  if(!o.room.started){if(N.playing&&G&&G.over)againBtn();else{if(N.playing){netLobby();toast('That game is over. You are back in the waiting room.')}else lobby()}}
+  else if(N.playing)render()}
+ else if(o.t==='react')showReact(o.i,o.e)
  else if(o.t==='state')netState(o);
  else if(o.t==='res'){if(o.id!==N.wait)return;const cb=N.cb;N.wait=0;N.cb=null;if(cb)cb(o.res);if(NET===N&&G){render();netAsk()}}
  else if(o.t==='err'){if(o.code==='taken'){N.code=newCode();N.ws.onclose=null;N.ws.close();return N.dial()}if(o.code!=='moved'&&o.code!=='old')olSave(null);netFail(o.msg)}}
+// After a game: back to the waiting room with the same people, or out of it for good.
+function netAgain(){const N=NET;if(!N.on)return toast('No connection right now. Try again in a moment.');N.say({t:'again'});netLobby()}
+function netLobby(){NET.playing=false;G=null;ME=NET.seat;resetUI();closeSheet();$('rePop').classList.remove('open');document.querySelectorAll('.rx').forEach(x=>x.remove());document.body.classList.remove('net');showStart();lobby()}
+function netQuit(){const N=NET;if(N.on)N.say({t:'leave'});olSave(null);N.end();closeSheet();showStart()}
+// On the results: say who is already waiting to play again.
+function againBtn(){const N=NET,r=N&&N.room,b=$('sheet').querySelector('[data-a="new"]');if(!r||r.started||!b||!G||!G.over)return;
+ const w=r.seats.filter((s,i)=>!s.bot&&!s.res&&s.on&&i!==N.seat).map(s=>s.name);b.textContent='Play again'+(w.length?` (${w.join(', ')} ${w.length>1?'are':'is'} waiting)`:'')}
+// Quick reactions: six emojis, shown for a few seconds at that player's name. cr-mute hides them.
+const RX=[['👏','applause'],['😂','laughing'],['😮','surprised'],['😡','angry'],['🚂','full steam'],['⏰','your turn!']];
+let MUTE=false;try{MUTE=!!localStorage.getItem('cr-mute')}catch(e){}
+function rePop(){const p=$('rePop'),b=$('reBtn').getBoundingClientRect();if(p.classList.contains('open'))return p.classList.remove('open');
+ p.innerHTML=RX.map(([e,n],i)=>`<button role="menuitem" data-e="${i}" aria-label="${n}">${e}</button>`).join('')+`<button role="menuitemcheckbox" aria-checked="${MUTE}" class="mu" data-e="mute" aria-label="Hide reactions" title="${MUTE?'Show':'Hide'} reactions">${MUTE?'🔕':'🔔'}</button>`;
+ p.classList.add('open');p.style.top=b.bottom+6+'px';p.style.left=Math.max(6,Math.min(b.right,innerWidth-6)-p.offsetWidth)+'px'}
+function showReact(i,e){const el=$('players').children[i],p=NET.playing&&G&&G.players[i];if(MUTE||!el||!p||!RX[e])return;
+ document.querySelectorAll(`.rx[data-i="${i}"]`).forEach(x=>x.remove());const r=el.getBoundingClientRect(),d=document.createElement('div');
+ d.className='rx';d.dataset.i=i;d.setAttribute('role','status');d.setAttribute('aria-label',`${p.name}: ${RX[e][1]}`);d.textContent=RX[e][0];d.style.cssText=`--c:${p.color};left:${Math.max(34,Math.min(innerWidth-34,r.left+r.width/2))}px;top:${r.bottom+3}px`;
+ document.body.append(d);setTimeout(()=>d.remove(),3500)}
 // The lobby: the code and link to share, who is in, and for the host adding bots and starting.
 function lobby(){const N=NET,r=N&&N.room;if(!N||N.playing)return;const host=r&&r.host===N.seat,link=location.origin+location.pathname+(SERVER.startsWith('wss')?'':location.search)+'#room='+N.code;
- if(!r||!N.on)return olSheet(`<h3>Room ${esc(N.code)}</h3><p>Connecting…</p><button class="btn wide" data-a="leave">Cancel</button>`,()=>{NET.end();closeSheet()},null,true);
- olSheet(`<h3>Waiting room</h3><p class="muted">${MAP_SRC[r.map].name}. Send the link, or tell your friends this code:</p><div class="ol-code">${esc(r.code)}</div><button class="btn wide${r.seats.length<2?' pri':''}" data-a="share">Send the link</button>
- ${r.seats.map((s,i)=>`<div class="ol-seat${s.on?'':' off'}"><span class="dot" style="background:${PCOL[i]}"></span><span><b>${esc(s.name)}</b> <span class="muted small">${[i===N.seat?'you':'',i===r.host?'host':'',s.bot?'computer':'',s.on?'':'away'].filter(Boolean).join(', ')}</span></span>${host&&i!==N.seat?`<button data-a="rm" data-i="${i}" aria-label="Remove ${esc(s.name)}">✕</button>`:''}</div>`).join('')}
+ if(!r||!N.on||r.started)return olSheet(`<h3>Room ${esc(N.code)}</h3><p>Connecting…</p><button class="btn wide" data-a="leave">Cancel</button>`,()=>{NET.end();closeSheet()},null,true);
+ olSheet(`<h3>Waiting room</h3><p class="muted">Send the link, or tell your friends this code:</p><div class="ol-code">${esc(r.code)}</div><button class="btn wide${r.seats.length<2?' pri':''}" data-a="share">Send the link</button>
+ <div class="ol-map"><div class="thumb">${thumbSvg(r.map)}</div><div>${host?`<label class="muted small" for="olMap">Map</label><select id="olMap">${Object.keys(MAP_SRC).map(k=>`<option value="${k}" ${k===r.map?'selected':''}>${MAP_SRC[k].name}</option>`).join('')}</select>`:`<b>${MAP_SRC[r.map].name}</b><div class="muted small">${SHORT[r.map]||''}</div>`}</div></div>
+ ${r.seats.map((s,i)=>`<div class="ol-seat${s.on?'':' off'}"><span class="dot" style="background:${PCOL[s.color!=null?s.color:i]}"></span><span><b>${esc(s.name)}</b> <span class="muted small">${[i===N.seat?'you':'',i===r.host?'host':'',s.bot?'computer':'',s.res&&s.on?'still looking at the results':'',s.on?'':'away'].filter(Boolean).join(', ')}</span></span>${host&&i!==N.seat?`<button data-a="rm" data-i="${i}" aria-label="Remove ${esc(s.name)}">✕</button>`:''}</div>${i===N.seat?colBtns(s.color,c=>r.seats.some((q,j)=>j!==i&&!q.bot&&q.color===c)):''}`).join('')}
+ ${host&&r.seats.some(s=>s.bot)?`<div class="ol-map"><div><label class="muted small" for="olLvl">Computer players</label><select id="olLvl">${LVN.slice(0,3).map((n,i)=>`<option value="${i}" ${i===r.level?'selected':''}>${n}</option>`).join('')}</select></div></div>`:''}
  ${host?`<button class="btn wide" data-a="bot" ${r.seats.length>4?'disabled':''}>+ Add a computer player</button><button class="btn wide${r.seats.length<2?'':' pri'}" data-a="go" ${r.seats.length<2?'disabled':''}>${r.seats.length<2?'Waiting for a second player':`Start with ${r.seats.length} players`}</button>`:`<p>Waiting for ${esc(r.seats[r.host].name)} to start the game…</p>`}
  <button class="btn wide" data-a="leave">Leave room</button>`,
- (a,el)=>{if(a==='bot')N.say({t:'addBot'});else if(a==='rm')N.say({t:'remove',i:+el.dataset.i});else if(a==='go')N.say({t:'start'});
+ (a,el)=>{if(a==='bot')N.say({t:'addBot'});else if(a==='rm')N.say({t:'remove',i:+el.dataset.i});else if(a==='go')N.say({t:'start'});else if(a==='col'){setMyc(+el.dataset.c);N.say({t:'color',c:MYC})}
   else if(a==='leave'){N.say({t:'leave'});olSave(null);N.end();closeSheet()}
   else if(a==='share'){const copy=()=>navigator.clipboard.writeText(link).then(()=>toast('Link copied. Paste it to your friends.')).catch(()=>prompt('Copy this link:',link));
-   if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Continental Rails',text:'Join my Continental Rails game, room '+r.code+':',url:link}).catch(()=>{});else copy()}},null,true)}
+   if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Continental Rails',text:'Join my Continental Rails game, room '+r.code+':',url:link}).catch(()=>{});else copy()}},null,true);
+ for(const k of ['olMap','olLvl'])if($(k))$(k).onchange=()=>{const map=$('olMap').value;MK=map;try{localStorage.setItem('cr-map',map)}catch(e){}N.say({t:'setup',map,level:$('olLvl')?+$('olLvl').value:r.level})}}
 // A new view from the referee: show it, and open or close the windows it calls for.
-function netState(o){const N=NET,old=N.playing?G:null,a=o.anim,first=!N.playing;G=o.v;N.pilot=a.pilot;ME=N.seat;
- if(first){N.playing=true;closeSheet();resetUI();$('start').style.display='none';useMap(G.map);ticker.html=null;buildAdj();setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'))}else buildAdj();
+function netState(o){const N=NET,a=o.anim,first=!N.playing||(G&&G.over&&!o.v.over),old=first?null:G; // first: also the next game in the same room
+ G=o.v;N.pilot=a.pilot;ME=N.seat;
+ if(first){N.playing=true;document.body.classList.add('net');closeSheet();resetUI();$('start').style.display='none';useMap(G.map);ticker.html=null;buildAdj();setZoom(ZM||(innerWidth>=1000&&innerHeight>=700?'whole':'fill'))}else buildAdj();
  const p=me(),mine=G.turn===ME&&N.pilot!==ME&&!p.isBot,pend=G.players.some(q=>q.start),ready=g=>g&&g.turn===ME&&!g.players.some(q=>q.start);
  if(old&&old.turn!==G.turn){UI.hint=null;UI.mode=null}
  UI.say=mine?null:a.say;UI.pick=mine?null:a.pick;if(!SH)UI.sel=mine?-1:a.sel;if(a.hl&&!mine){UI.hl=a.hl;N.hl=1}else if(N.hl){UI.hl=null;N.hl=0}
  // a window whose question was answered meanwhile (by the autopilot) closes
  const asks={start:p.start,tun:mine&&G.tun,offer:mine&&G.offer};if(UI.ask&&!asks[UI.ask]){UI.ask=null;UI.busy=false;UI.hl=null;closeSheet()}
  document.title=(mine&&!pend&&!G.over?'● Your turn – ':'')+'Continental Rails';render();
- if(G.over){if(!old||!old.over){olSave(null);showResults()}return}
+ if(G.over){if(!old||!old.over)showResults();return}
  if(netAsk())return;
  if(old&&old.finalLeft<0&&G.finalLeft>0&&!UI.ask)finalPopup(G.players[old.turn]);
  if(mine&&!pend&&!ready(old)){try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}turnTips()}}
@@ -875,28 +929,30 @@ function netAsk(){if(UI.ask||NET.wait||G.over)return false;const mine=G.turn===M
 if(!HEADLESS){
  if(!MAP_SRC[MK])MK='c1910';
  const TIMES=['07:15','08:40','09:05','10:30','11:10','12:45','14:20'];
- $('mapSel').innerHTML=Object.keys(MAP_SRC).map((k,i)=>`<button class="row-d" role="option" data-m="${k}"><span class="t">${TIMES[i%TIMES.length]}</span><span><span class="n">${MAP_SRC[k].name.toUpperCase()}</span><span class="d">${SHORT[k]||''}</span></span><span class="pf">${i+1}</span></button>`).join('');
- const drawOpp=()=>{$('opp').innerHTML=BOTS.map((n,i)=>`<button class="av${i<NB?' on':''}" data-n="${i+1}" aria-pressed="${i<NB}"><span class="c" style="color:${PCOL[i+1]}">${LOCO}</span>${n}</button>`).join('')};drawOpp();
+ $('mapSel').innerHTML=Object.keys(MAP_SRC).map((k,i)=>`<button class="row-d" role="option" data-m="${k}"><span>${TIMES[i%TIMES.length]}</span><span><span class="n">${MAP_SRC[k].name.toUpperCase()}</span><span class="d">${SHORT[k]||''}</span></span><span>${Object.keys(MAP_SRC[k].cities).length}</span></button>`).join('');
+ drawOpp();
  try{$('pracNew').hidden=!!localStorage.getItem('cr-practiced')}catch(_){}
- const showMapSel=()=>{for(const x of $('mapSel').children){x.classList.toggle('on',x.dataset.m===MK);x.setAttribute('aria-selected',x.dataset.m===MK)}$('mapName').textContent=MAP_SRC[MK].name;$('mapAbout').textContent=MAP_SRC[MK].about+(MAP_SRC[MK].longs?'. You start with one long ticket (★).':'.');$('mapThumb').innerHTML=thumbSvg(MK)};showMapSel();
+ const showMapSel=()=>{for(const x of $('mapSel').children){x.classList.toggle('on',x.dataset.m===MK);x.setAttribute('aria-selected',x.dataset.m===MK)}$('mapAbout').textContent=MAP_SRC[MK].about+(MAP_SRC[MK].longs?'. You start with one long ticket (★).':'.');$('mapThumb').innerHTML=thumbSvg(MK)};showMapSel();
  $('mapSel').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;MK=b.dataset.m;try{localStorage.setItem('cr-map',MK)}catch(_){}showMapSel()};
- const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals choose tickets that share track, favour high-scoring long routes, keep building long routes once their tickets are done and play tunnels safely.','Expert: rivals think ahead, playing out many possible games before each move. They never see your cards or tickets. Turns take a little longer.'];
+ const LVD=['Easy: rivals take few tickets and play loosely. Good for learning.','Normal: rivals plan their tickets and build steadily.','Hard: rivals pick tickets that share track and build long, high-scoring routes.','Expert: rivals play out many possible games before each move. They never see your cards.'];
  const drawLvl=()=>{for(const b of $('lvlSel').children){const on=+b.dataset.l===LEVEL;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.setAttribute('role','radio')}$('lvlAbout').textContent=LVD[LEVEL]};drawLvl();
  $('lvlSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LEVEL=+b.dataset.l;try{localStorage.setItem('cr-level',LEVEL)}catch(_){}drawLvl()};
- $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
+ $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;if(b.dataset.n==='0')return olSheet(`<h3>Your colour</h3>${colBtns(MYC)}`,(a,el)=>{if(a==='col'){setMyc(+el.dataset.c);closeSheet()}});NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
  $('cont').onclick=continueGame;showCont();
- $('play').onclick=()=>begin();$('pracBtn').onclick=practice;$('frBtn').onclick=()=>friends();
+ startView();$('soloBtn').onclick=()=>startView('setup');$('homeBtn').onclick=()=>startView();$('play').onclick=()=>begin();$('pracBtn').onclick=practice;$('frBtn').onclick=()=>friends();
  {const m=location.hash.match(/room=([A-Za-z0-9]{5})$/);if(m)setTimeout(()=>friends(m[1].toUpperCase()),0)}
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
-  if(a==='tipok')return closeTut();if(a==='pnext')return prNext();if(a==='pleave'){PR=null;closeTut();return showStart()}if(a==='preal'){PR=null;closeTut();G=null;return showStart()}if(a==='pkeep')return prKeep();
+  if(a==='tipok')return closeTut();if(a==='pnext')return prNext();if(a==='pleave'){PR=null;closeTut();return showStart()}if(a==='preal'){PR=null;closeTut();G=null;return showStart('setup')}if(a==='pkeep')return prKeep();
   if(a==='back'){TI--;return showTut()}if(a==='next'&&TI<TUT.length-1){TI++;return showTut()}closeTut();const d=TDONE;TDONE=null;if(d)d()};
  const canFs=!!document.documentElement.requestFullscreen&&!matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
  const fullScreen=()=>{const d=document;if(d.fullscreenElement)return d.exitFullscreen();d.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen isn’t available here. Try the downloaded file.'))};
  const showLog=()=>{if(G)sheet(`<h3>Game log</h3>${G.log.map(l=>`<p class="small">${tx(l)}</p>`).join('')}`)};
  $('menuBtn').onclick=()=>sheet(`<h3>Continental Rails</h3><div class="menu"><button class="btn" data-a="help">How to play</button><button class="btn" data-a="log">Game log</button>${canFs?'<button class="btn" data-a="fs">Full screen</button>':''}<button class="btn" data-a="new">${NET?'Leave online game':'New game'}</button></div><p class="muted small" style="margin-top:12px">Map: Natural Earth (public domain).</p>`,a=>{closeSheet();
-  if(a==='help'){if(G)tutorial(null)}else if(a==='log')showLog();else if(a==='fs')fullScreen();else if(a==='new'){if(!NET)return showStart();if(!G.over&&!confirm('Leave this online game? A computer player takes your seat. You can come back with Play with friends.'))return;if(!G.over)NET.say({t:'leave'});NET.end();showStart()}});
+  if(a==='help'){if(G)tutorial(null)}else if(a==='log')showLog();else if(a==='fs')fullScreen();else if(a==='new'){if(!NET)return showStart();if(G.over)return netQuit();if(!confirm('Leave this online game? A computer player takes your seat. You can come back with Play with friends.'))return;NET.say({t:'leave'});NET.end();showStart()}});
  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
  $('sheet').onclick=e=>{if(e.target.closest('[data-close]'))return closeSheet();const b=e.target.closest('[data-a]');if(b&&SH&&SH.onAct&&!b.disabled)SH.onAct(b.dataset.a,b)};
+ $('reBtn').onclick=rePop;$('rePop').onclick=e=>{const b=e.target.closest('[data-e]');if(!b||!NET)return;if(b.dataset.e==='mute'){MUTE=!MUTE;try{MUTE?localStorage.setItem('cr-mute','1'):localStorage.removeItem('cr-mute')}catch(_){}toast(MUTE?'Reactions are hidden.':'Reactions are shown.')}else NET.say({t:'react',e:+b.dataset.e});$('rePop').classList.remove('open')};
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#rePop,#reBtn'))$('rePop').classList.remove('open')});
  $('scrim').onclick=()=>{if(SH&&!SH.lock)closeSheet()};
  {let d=null;const s=$('sheet');
   s.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-grip]'))return;d={x:e.clientX,y:e.clientY,dx:SDX,dy:SDY,r:s.getBoundingClientRect()};s.classList.add('drag');s.setPointerCapture(e.pointerId);e.preventDefault()});
@@ -907,7 +963,7 @@ if(!HEADLESS){
   if(PR&&!prWants(b.dataset.f==='d'?'deck':'face:'+G.face[+b.dataset.f]))return;
   const d=b.dataset.f==='d';play(d?{t:'deck'}:{t:'face',i:+b.dataset.f},res=>{if(!res.ok){if(NET)toast(res.err);return}if(d)toast(`You drew ${NAME[res.card]}.`);
   if(NET)return;if(PR)prDone();if(res.end)endTurn();else render()})};
- $('ticker').onclick=e=>{if(!G)return;if(e.target.closest('[data-a="cancelSt"]')){UI.mode=null;return render()}if(e.target.closest('[data-a="fast"]')){FAST=!FAST;return render()}showLog()};
+ $('ticker').onclick=e=>{if(!G)return;if(e.target.closest('[data-a="cancelSt"]')){UI.mode=null;return render()}if(e.target.closest('[data-a="res"]'))return showResults();if(e.target.closest('[data-a="fast"]')){FAST=!FAST;return render()}showLog()};
  $('tixList').onclick=e=>{const b=e.target.closest('[data-x]');if(!b||!G)return;const x=b.dataset.x.split('|');UI.hl=UI.hl&&UI.hl[0]===x[0]&&UI.hl[1]===x[1]?null:x;render();focusCities(UI.hl)};
  if(window.ResizeObserver)new ResizeObserver(()=>{if(G){sizeMap();if(ZM!=='custom')centerMap()}}).observe($('mapWrap'));
  $('tixBtn').onclick=()=>{if(PR)return prNudge();if(G&&!UI.busy)showTickets()};

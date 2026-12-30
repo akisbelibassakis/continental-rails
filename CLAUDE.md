@@ -98,8 +98,15 @@ Not yet: minimisable floating windows.
   - The referee is `server/` at `wss://continental-rails.akis-belibassakis.workers.dev/room/CODE`
     (`SERVER`; `?server=ws://localhost:8787` for local testing, localhost only). It runs this same
     script with `window.__REF` (`HEADLESS` = no screen) and the system's secure random numbers.
-  - Start screen → Play with friends → name → Create a room (chosen map and level) or join by code or
-    `#room=CODE` link. 2–5 seats; the host adds computer players and starts. Colour = seat order.
+  - Start screen → Play with friends → name → Create a room or join by code or `#room=CODE` link.
+    2–5 seats. In the waiting room everyone picks a colour (`color`: a free one, or swapped with a
+    computer player's); the host picks the map and computer level (`setup`), adds computer players, starts.
+  - Play again (`again`, `netAgain()`): after a game the same people return to the same room. The first
+    to ask opens the lobby; the others stay on their results (`res` on their seat) until they tap too or
+    the host starts. People who left are dropped; if the host is gone, whoever asked becomes host.
+    So `NET.seat` may change while the old results are shown: `ME` follows only with the next view.
+  - Quick reactions (`react`, `RX`, `showReact()`): six emojis from the 🙂 button, shown at that
+    player's name; one per 0.6 s each; `cr-mute` hides them. No free text.
   - The server sends each player only `view(seat)`; screens open their ticket and tunnel windows
     from that state (`netAsk`). Human moves go through `play(m, cb)`: `act()` locally, the
     referee online. Never call `act()`/`endTurn()` on the client when `NET` is set.
@@ -182,11 +189,12 @@ Not yet: minimisable floating windows.
   game** (map, players, score, trains, age). `continueGame()` restores it and lets a bot replay
   its turn if the save was taken at the start of one. Starting a new game asks before replacing
   the save; a finished game removes it. Nothing is saved in `__AUTO` runs.
-- Start screen: a railway departures board (one row per map, `SHORT` lines), the chosen map's
-  thumbnail (`thumbSvg`, drawn from its data) and description, opponents as avatars (tap one to
-  travel with that many; `cr-nb`), the opponent level, a **Practice run** button (marked
-  "New here?" until `cr-practiced` is set) and Board the train. A saved game shows as a Continue card with its thumbnail. Wide screens
-  put the board on the left and the details on the right.
+- Start screen, two steps (`startView()`), each fits one phone screen (checked from 375×553, and sideways):
+  `#home` = the last map as a picture (`thumbSvg`), Continue (when a game is saved), Play the computer,
+  Play with friends, **Practice run** (marked "New here?" until `cr-practiced` is set);
+  `#setup` = departures board (one row per map; `SHORT` lines on taller screens), description, you and your
+  opponents as avatars (tap one to travel with that many, `cr-nb`; tap You to change colour, `cr-color`,
+  `MYC`), level, Board the train. Sideways both steps use two columns.
 - Practice run (`practice()`, `PSTEPS`, `PR`): a scripted game on Classic 1910 against Ada.
   You link Paris → Cologne: take the red face-up card, draw from the deck, claim Paris–Brussels
   (red), take a face-up Loco, claim Brussels–Cologne with it. Cards are dealt on purpose (the

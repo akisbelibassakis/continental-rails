@@ -46,6 +46,7 @@ class Player {
     if (o.t === 'welcome') { this.seat = o.seat; this.token = o.token; }
     else if (o.t === 'room') this.room = o.room;
     else if (o.t === 'err') this.errs.push(o.code);
+    else if (o.t === 'react') (this.reacts = this.reacts || []).push([o.i, o.e]);
     else if (o.t === 'res') { if (!o.res.ok) this.refused++; this.wait = false; if (this.v) this.think(); }
     else if (o.t === 'state') { this.v = o.v; this.pilot = o.anim.pilot; this.think(); }
   }
@@ -97,7 +98,22 @@ class Player {
     a.say({ t: 'remove', i: 1 }); await settle(); expect(b.errs[0] === 'removed' && core.room.seats.length === 4, 'remove did not work');
     x[3].connect(core); await settle(); a.say({ t: 'leave' }); await settle();
     expect(core.room.host === x[3].seat && core.room.seats[x[3].seat].name === 'P3', 'the host’s place was not passed on');
+    // colours: one each; a person's can't be taken, a computer player's is swapped; only the host picks the map
+    const cols = () => core.room.seats.map(s => s.color), distinct = () => new Set(cols()).size === cols().length;
+    const h3 = x[3].seat, c0 = core.room.seats[h3].color, guest = new Player('Guest'); guest.connect(core, { color: c0 }); await settle();
+    if (guest.seat < 0) { x[3].say({ t: 'remove', i: core.room.seats.findIndex(s => s.bot) }); await settle(); guest.connect(core, { color: c0 }); await settle(); }
+    expect(guest.seat >= 0 && distinct(), 'two seats share a colour: ' + cols());
+    guest.say({ t: 'color', c: c0 }); await settle(); expect(core.room.seats[x[3].seat].color === c0 && distinct(), 'took a person’s colour');
+    const bot = core.room.seats.find(s => s.bot), bc = bot.color; guest.say({ t: 'color', c: bc }); await settle(); expect(core.room.seats[guest.seat].color === bc && distinct(), 'could not swap colours with a computer player');
+    for (const c of [9, -1, 'x', null, 1.5]) guest.say({ t: 'color', c }); await settle(); expect(distinct() && core.room.seats[guest.seat].color === bc, 'a strange colour got in');
+    guest.say({ t: 'setup', map: 'aegean', level: 0 }); await settle(); expect(core.room.map === 'c1910', 'a guest changed the map');
+    x[3].say({ t: 'setup', map: 'aegean', level: 0 }); await settle(); expect(core.room.map === 'aegean' && guest.room.map === 'aegean' && core.room.level === 0, 'the host could not change the map');
+    x[3].say({ t: 'setup', map: '__proto__', level: 7 }); await settle(); expect(core.room.map === 'aegean' && core.room.level === 1, 'an unknown map got in');
+    guest.say({ t: 'leave' }); await settle();
     x[3].say({ t: 'start' }); await settle(); expect(core.room.started, 'the new host could not start');
+    expect(core.eng.G.map === 'aegean' && core.eng.G.players.every((p, i) => p.color === core.eng.PCOL[core.room.seats[i].color]), 'the game does not use the chosen map and colours');
+    x[3].say({ t: 'again' }); await settle(); expect(core.room.started, 'a running game was thrown away by “again”');
+    x[3].reacts = []; for (const e of [2, 3, 99, 'x', null]) x[3].say({ t: 'react', e }); await settle(); expect(JSON.stringify(x[3].reacts) === JSON.stringify([[x[3].seat, 2]]), 'reactions: ' + JSON.stringify(x[3].reacts));
     const late = new Player('Late'); late.connect(core); await settle(); expect(late.errs[0] === 'started', 'joined after the start');
     const thief = new Player('Thief'); thief.token = 'guess'; thief.connect(core); await settle(); expect(thief.errs[0] === 'started', 'a wrong token got a seat');
     let forgot = 0; core.forget = () => forgot++; x[3].say({ t: 'leave' }); await settle(); expect(forgot === 1 && !core.room, 'an empty room was kept');
@@ -141,6 +157,16 @@ class Player {
         expect(JSON.stringify(h.v.routes) === JSON.stringify(G.routes), 'a player ended with a different board');
         expect(h.v.players[h.seat].name === h.name && handSum(h.v.players[h.seat].hand) === handSum(G.players[h.seat].hand), 'a player ended in the wrong seat');
       }
+      // the same people play again: one asks first, one has gone, the rest are still on their results
+      const [h0, h1] = humans, last = humans[humans.length - 1], names = humans.map(h => h.name);
+      if (humans.length > 2) h1.say({ t: 'leave' }); await tick(10);
+      last.say({ t: 'again' }); await tick(10);
+      expect(!core.room.started && core.room.host === h0.seat && last.room.seats[h0.seat].res && !last.room.seats[last.seat].res, 'play again did not open the lobby');
+      expect(core.room.seats.some(s => s.name === names[1]) === (humans.length < 3), 'someone who left is still in the lobby');
+      h0.say({ t: 'again' }); h0.say({ t: 'setup', map, level: 1 }); await tick(10);
+      last.v = h0.v = null; for (const h of humans) h.silent = true;
+      h0.say({ t: 'start' }); for (let k = 0; k < 100 && !(h0.v && last.v); k++) await tick(5);
+      for (const h of [h0, last]) expect(h.v && !h.v.over && h.v.n === 0 && h.v.players[h.seat].name === h.name && h.v.players[h.seat].start, 'the second game did not start for everyone');
       core.shut();
       if (failures === was) ok++;
     }

@@ -16,7 +16,7 @@ export function createEngine({ onChange, speed = 1 } = {}) {
   const window = { __REF: true, __SPEED: speed, __onChange: onChange }, document = {}, localStorage = undefined;
 ${script}
   return {
-    act, view, newGame, endTurn, botTurn, botKeep, useMap, buildAdj, resetUI, MAP_SRC, BOTS, PROTO,
+    act, view, newGame, endTurn, botTurn, botKeep, useMap, buildAdj, resetUI, MAP_SRC, BOTS, PCOL, PROTO,
     get G() { return G; }, set G(v) { G = v; }, get UI() { return UI; }, set level(v) { LEVEL = v; },
   };
 }
