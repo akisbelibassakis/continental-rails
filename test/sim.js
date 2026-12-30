@@ -36,7 +36,8 @@ function runGame(src, nb, map, level, seed) {
     const t0 = Date.now();
     (function wait() {
       const G = ctx.__G && ctx.__G();
-      if (errors.length || (G && G.over) || Date.now() - t0 > 20000) return resolve({ G, errors, finished });
+      if (errors.length || (G && G.over) || Date.now() - t0 > (Array.isArray(level) ? 90000 : 20000)) // Expert games are slow on a busy machine
+        return resolve({ G, errors, finished });
       setImmediate(wait);
     })();
   });

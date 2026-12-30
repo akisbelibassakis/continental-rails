@@ -2,32 +2,42 @@
 // Cloudflare (worker.js connects it), so test/net.js can run it in plain Node.
 //
 // Player → server                          Server → player
-//  hello {v, name, token?, create?}         welcome {seat, token, code}
+//  hello {v, name, color?, token?, create?} welcome {seat, token, code}
 //  addBot / remove {i} / start  (host)      room {room}        the lobby, and who is online
+//  setup {map, level}  (host, lobby)
+//  color {c}  (lobby)
+//  again  (finished game)                   room {room}        the same people, back in the lobby
+//  react {e}                                react {i, e}       an emoji from seat i
 //  move {id, m}                             res {id, res}      the answer to a move
 //  leave                                    state {v, anim}    what this player may see: view(seat)
 //  ping                                     err {code, msg} / pong
 // Moves are the game's own act() moves. Only view(seat) is ever sent, never the game itself.
-export const MAX_SEATS = 5;
+export const MAX_SEATS = 5, REACTIONS = 6, REACT_GAP = 600; // ms between one player's reactions
 export const WAIT = { online: 120000, away: 20000, warn: 60000 };
 
 const cleanName = n => String(n == null ? '' : n).replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+
+// Expert plays as Hard: its look-ahead needs a running clock, which Workers don't have
+const botLevel = l => ([0, 1, 2, 3].includes(l) ? Math.min(2, l) : 1);
 
 export class RoomCore {
   // save(state) stores the room; forget() deletes it; timers can be replaced by the tests
   constructor({ createEngine, save = () => {}, forget = () => {}, speed = 1, wait = WAIT }) {
     Object.assign(this, { createEngine, save, forget, speed, wait });
-    this.room = null;   // {code, map, level, host, started, seats: [{name, bot, token, left}]}
+    this.room = null;   // {code, map, level, host, started,
+                        //  seats: [{name, bot, color, token, left, res: still looking at the last results}]}
     this.eng = null;    // the rules, once the game has started
     this.conns = [];    // conns[seat]: that player's connection, or undefined
     this.pilot = -1;    // seat being played by the autopilot right now
     this.timer = null; this.armed = ''; this.queued = false;
+    this.reacted = new Map(); // token → time of that player's last reaction
   }
 
   // ---- saving and coming back after the server restarted
   store() { if (this.room) this.save({ room: this.room, game: this.eng && this.eng.G }); }
   restore({ room, game }) {
     this.room = room;
+    room.seats.forEach((s, i) => { if (s.color == null) s.color = i; }); // rooms from before colours
     if (!game) return;
     this.startEngine();
     this.eng.resetUI();
@@ -54,16 +64,57 @@ export class RoomCore {
     if (seat < 0 || !this.room) return conn.send({ t: 'err', code: 'nope', msg: 'You are not in this room.' });
     if (m.t === 'move') return this.move(conn, seat, m);
     if (m.t === 'leave') return this.leave(conn, seat);
-    if (this.room.started || seat !== this.room.host) return;
+    if (m.t === 'react') return this.react(seat, m.e);
+    if (m.t === 'again') return this.again(seat);
+    if (this.room.started) return;
+    if (m.t === 'color') { this.color(seat, m.c); return this.lobby(); }
+    if (seat !== this.room.host) return;
     const seats = this.room.seats;
     if (m.t === 'addBot' && seats.length < MAX_SEATS) {
       const used = seats.map(s => s.name), names = this.botNames();
-      seats.push({ name: names.find(n => !used.includes(n)) || 'Bot ' + seats.length, bot: true });
+      seats.push({ name: names.find(n => !used.includes(n)) || 'Bot ' + seats.length, bot: true, color: this.freeColor() });
     } else if (m.t === 'remove' && Number.isInteger(m.i) && seats[m.i] && m.i !== seat) {
       const c = this.conns[m.i];
       if (c) { c.send({ t: 'err', code: 'removed', msg: 'The host removed you from the room.' }); c.close(); }
       this.dropSeat(m.i);
+    } else if (m.t === 'setup') {
+      if (this.knownMap(m.map)) this.room.map = m.map;
+      this.room.level = botLevel(m.level);
     } else if (m.t === 'start' && seats.length >= 2) return this.start();
+    this.lobby();
+  }
+  knownMap(k) { this.maps = this.maps || Object.keys(this.createEngine({ speed: 0 }).MAP_SRC); return this.maps.includes(k); }
+  // Colours are numbers 0-4 (PCOL in the game), one per seat.
+  freeColor(want) {
+    const free = [0, 1, 2, 3, 4].filter(c => !this.room.seats.some(s => s.color === c));
+    return free.includes(want) ? want : free[0];
+  }
+  // Take a free colour, or swap with a computer player; never a person's.
+  color(seat, c) {
+    if (!Number.isInteger(c) || c < 0 || c >= MAX_SEATS) return;
+    const s = this.room.seats[seat], other = this.room.seats.find(x => x.color === c);
+    if (other && !other.bot) return;
+    if (other) other.color = s.color;
+    s.color = c;
+  }
+  react(seat, e) {
+    const s = this.room.seats[seat], now = Date.now();
+    if (!this.room.started || !Number.isInteger(e) || e < 0 || e >= REACTIONS || now - (this.reacted.get(s.token) || 0) < REACT_GAP) return;
+    this.reacted.set(s.token, now);
+    for (const c of this.conns) if (c) c.send({ t: 'react', i: seat, e });
+  }
+  // After a finished game: back to the lobby with the same people. The first to ask opens it;
+  // the others stay on their results (res) until they ask too, or the host starts.
+  again(seat) {
+    const r = this.room;
+    if (r.started) {
+      if (!this.eng || !this.eng.G.over) return;
+      clearTimeout(this.timer); this.armed = '';
+      this.eng = null; r.started = false;
+      r.seats.forEach((s, i) => { s.res = !s.bot && i !== seat; });
+      if (r.seats[r.host].left || !this.conns[r.host]) r.host = seat;
+      for (let i = r.seats.length - 1; i >= 0; i--) if (r.seats[i].left) this.dropSeat(i);
+    } else r.seats[seat].res = false;
     this.lobby();
   }
   botNames() { return ['Ada', 'Brunel', 'Cugnot', 'Diesel']; }
@@ -75,9 +126,8 @@ export class RoomCore {
     if (!this.room) {
       const c = m.create;
       if (!c || typeof c !== 'object') return no('nope', 'There is no room with that code.');
-      const maps = this.createEngine({ speed: 0 }).MAP_SRC;
-      if (typeof c.map !== 'string' || !Object.prototype.hasOwnProperty.call(maps, c.map)) return no('nope', 'Unknown map.');
-      this.room = { code, map: c.map, level: [0, 1, 2, 3].includes(c.level) ? Math.min(2, c.level) : 1, // Expert plays as Hard: its look-ahead needs a running clock, which Workers don't have
+      if (!this.knownMap(c.map)) return no('nope', 'Unknown map.');
+      this.room = { code, map: c.map, level: botLevel(c.level),
         host: 0, started: false, seats: [] };
     } else if (m.create) return no('taken', 'That code is in use.');
     const seats = this.room.seats;
@@ -88,7 +138,7 @@ export class RoomCore {
       let name = cleanName(m.name) || 'Player ' + (seats.length + 1);
       const base = name;
       for (let k = 2; seats.some(s => s.name.toLowerCase() === name.toLowerCase()); k++) name = base + ' ' + k;
-      i = seats.push({ name, bot: false, token: crypto.randomUUID() }) - 1;
+      i = seats.push({ name, bot: false, color: this.freeColor(m.color), token: crypto.randomUUID() }) - 1;
     } else if (this.conns[i]) {
       const old = this.conns[i];
       this.conns[i] = undefined;
@@ -146,7 +196,7 @@ export class RoomCore {
     const r = this.room;
     if (!r) return;
     const room = { code: r.code, map: r.map, level: r.level, host: r.host, started: r.started,
-      seats: r.seats.map((s, i) => ({ name: s.name, bot: s.bot, left: !!s.left, on: s.bot || !!this.conns[i] })) };
+      seats: r.seats.map((s, i) => ({ name: s.name, bot: s.bot, color: s.color, res: !!s.res, left: !!s.left, on: s.bot || !!this.conns[i] })) };
     for (const c of this.conns) if (c) c.send({ t: 'room', room });
     this.store();
   }
@@ -154,6 +204,7 @@ export class RoomCore {
   // ---- the game
   start() {
     this.room.started = true;
+    for (const s of this.room.seats) s.res = false;
     this.startEngine();
     this.eng.newGame(0, this.room.seats);
     this.eng.G.map = this.room.map;

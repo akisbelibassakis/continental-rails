@@ -3,7 +3,7 @@
 name: Deploy game server
 on:
   push:
-    branches: [main]
+    branches: [main, claude/friends-extras] # the second one: preview before merging
     paths: ['index.html', 'server/**', '.github/workflows/deploy-server.yml']
   workflow_dispatch:
 permissions:
