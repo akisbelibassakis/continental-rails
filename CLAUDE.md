@@ -195,6 +195,10 @@ Not yet: minimisable floating windows.
   `#setup` = departures board (one row per map; `SHORT` lines on taller screens), description, you and your
   opponents as avatars (tap one to travel with that many, `cr-nb`; tap You to change colour, `cr-color`,
   `MYC`), level, Board the train. Sideways both steps use two columns.
+- The title is our own Art Deco lettering drawn from strokes (`DECO`, `KERN`, `titleSvg()`), no font.
+- Intro (`intro()`, about 4 s): a train lays track across the last map played (`ITRIP` = from, to), the view
+  pulls back and the title and buttons arrive; it ends exactly on the home screen and removes all it added.
+  Once a day (`cr-intro`), a tap or key skips it, never for `#room=` links or with reduced motion.
 - Practice run (`practice()`, `PSTEPS`, `PR`): a scripted game on Classic 1910 against Ada.
   You link Paris → Cologne: take the red face-up card, draw from the deck, claim Paris–Brussels
   (red), take a face-up Loco, claim Brussels–Cologne with it. Cards are dealt on purpose (the

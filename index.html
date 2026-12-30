@@ -117,9 +117,10 @@ td:first-child,th:first-child{text-align:left}
 #start button{font:inherit;color:inherit;cursor:pointer}#start button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* step 1: the picture, and what to play */
 #home{min-height:100%;display:flex;flex-direction:column}
-#home .hero{flex:1;min-height:110px;position:relative;overflow:hidden}#home .hero svg{position:absolute;inset:0;width:100%;height:100%}
-#home .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,var(--head) 97%)}
-#home h1{position:absolute;bottom:6px;left:0;right:0;z-index:1;text-align:center;font-size:clamp(30px,10vw,44px)}
+#home .hero{flex:1;min-height:110px;position:relative;overflow:hidden}#home #heroMap,#home #heroMap svg{position:absolute;inset:0;width:100%;height:100%;background:#7eaecf}
+#home .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 25%,color-mix(in srgb,var(--head) 72%,transparent) 62%,var(--head) 97%)}
+#home h1{position:absolute;bottom:8px;left:20px;right:20px;z-index:1;line-height:0}#home h1 svg{display:block;width:100%;max-width:520px;margin:0 auto}
+#home.intro{height:100%;overflow:hidden}#home.intro .hero:after{opacity:var(--fade,1)}
 #home .go-list{display:flex;flex-direction:column;gap:10px;width:100%;max-width:460px;margin:0 auto;padding:8px 18px calc(16px + env(safe-area-inset-bottom,0px))}
 #start .bt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid rgba(255,183,43,.55);background:rgba(255,183,43,.08);border-radius:13px;padding:10px 16px}
 #start .bt>span:not(.ct){flex:1;min-width:0}#start .bt b{font-size:17px}#start .bt small{display:block;font-size:13px}#start .bt i{font-style:normal;font-size:26px;line-height:1;color:#ffb72b}
@@ -152,8 +153,8 @@ td:first-child,th:first-child{text-align:left}
 @media (min-height:740px) and (orientation:portrait){.row-d .d{display:block}#start .row-d{min-height:48px}#setup{gap:18px}#start .opts{gap:16px}}
 @media (max-height:640px) and (orientation:portrait){#start .row-d{min-height:31px}#start .lvd{display:none}#start .pick p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#setup{gap:8px;padding-top:4px;padding-bottom:10px}#start .opts{gap:9px}}
 @media (orientation:landscape) and (min-width:560px){
- #home{flex-direction:row;height:100%}#home .hero:after{background:linear-gradient(transparent 45%,var(--head) 97%),linear-gradient(90deg,transparent 70%,var(--head) 99%)}
- #home h1{font-size:clamp(28px,4.6vw,60px);bottom:14px}
+ #home{flex-direction:row;height:100%}#home .hero:after{background:linear-gradient(transparent 40%,color-mix(in srgb,var(--head) 72%,transparent) 70%,var(--head) 97%),linear-gradient(90deg,transparent 70%,var(--head) 99%)}
+ #home h1{bottom:16px;right:8%}
  #home .go-list{width:44%;margin:auto 0;padding-top:16px}
  #setup{max-width:940px;display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:auto auto;column-gap:28px;align-content:center;align-items:start}#start .bk{grid-column:1/3}
  #setup{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));row-gap:8px}
@@ -223,7 +224,7 @@ body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 <div id="tutBg"></div><div id="tut"></div>
 <div id="rePop" role="menu" aria-label="Quick reactions"></div>
 <div id="start">
-<div id="home"><div class="hero"><div id="heroMap"></div><h1>Continental Rails</h1></div>
+<div id="home"><div class="hero"><div id="heroMap"></div><h1 id="title" aria-label="Continental Rails"></h1></div>
 <div class="go-list">
 <div id="contBox" hidden><button class="bt cont" id="cont"><span class="ct" id="contThumb"></span><span><b>Continue your journey</b><small id="contInfo"></small></span><i aria-hidden="true">›</i></button></div>
 <button class="bt pri" id="soloBtn"><span><b>Play the computer</b><small id="soloInfo"></small></span><i aria-hidden="true">›</i></button>
@@ -703,6 +704,42 @@ function showStart(v){closeTut();showCont();startView(v);$('toast').classList.re
 // Step 1 ('home': what to play) or step 2 ('setup': map, rivals, level) of the start screen.
 function startView(v){const two=v==='setup';$('home').hidden=two;$('setup').hidden=!two;$('start').scrollTop=0;
  if(!two){$('soloInfo').textContent=`${MAP_SRC[MK].name} · ${NB} rival${NB>1?'s':''} · ${LVN[LEVEL]}`;if($('heroMap').dataset.m!==MK){$('heroMap').dataset.m=MK;$('heroMap').innerHTML=thumbSvg(MK)}}}
+// The title in our own Art Deco lettering, drawn from strokes (no font): letter → [width, path], 100 high.
+const DECO={C:[76,'M70 16A50 50 0 1 0 70 84'],O:[100,'M50 0A50 50 0 1 0 50 100A50 50 0 1 0 50 0Z'],N:[60,'M0 100V0L60 100V0'],T:[56,'M0 0H56M28 0V100'],I:[0,'M0 0V100'],E:[40,'M40 0H0V100H40M0 66H33'],
+ A:[74,'M0 100L37 0L74 100M13 68H61'],L:[38,'M0 0V100H38'],R:[48,'M0 100V0H20A32 32 0 0 1 20 64H0M20 64L48 100'],S:[46,'M42 12Q34 0 22 0A22 22 0 0 0 14 42L34 54A24 24 0 0 1 24 100Q8 100 0 86']};
+const KERN={CO:-9,ON:-3,NT:-8,TI:-8,TA:-32,AL:-9,RA:-12,AI:-9,LS:-10};
+function titleSvg(){const word=(w,gap)=>{let x=0,d='';for(let i=0;i<w.length;i++){const[g,p]=DECO[w[i]];d+=`<path transform="translate(${x} 0)" d="${p}"/>`;x+=g+(i<w.length-1?gap+(KERN[w[i]+w[i+1]]||0):0)}return[d,x]};
+ const[a,wa]=word('CONTINENTAL',30),[b,wb]=word('RAILS',44),W=wa+36,q=1.1,l=(W-wb*q)/2,ink=(d,t)=>`<g transform="${t}">${[['#0d211c',24],['#ffcf6b',13.5],['#1f3d36',2.8]].map(([c,w])=>`<g stroke="${c}" stroke-width="${w}">${d}</g>`).join('')}</g>`;
+ return`<svg viewBox="0 0 ${W} 298" aria-hidden="true"><g fill="none" stroke-miterlimit="2">${ink(a,'translate(18 16)')}${ink(b,`translate(${l} 166) scale(${q})`)}${[0,1,2].map(i=>`<path d="M${18+i*36} ${203+i*18}H${l-42}M${W-l+42} ${203+i*18}H${W-18-i*36}" stroke="#ffcf6b" stroke-width="6.5"/>`).join('')}</g></svg>`}
+// The intro, about 4 seconds: a train crosses the last map played laying track, then the view pulls
+// back and the title and buttons arrive, ending exactly on the home screen. Once a day; a tap skips it.
+const ITRIP={c1910:['Paris','Constantinople'],classic:['Paris','Bucharest'],full:['Paris','Istanbul'],balkans:['Venice','Istanbul'],aegean:['Athens','Istanbul'],attica:['Corinth','Sounion']};
+function introDue(){if(location.hash||matchMedia('(prefers-reduced-motion:reduce)').matches)return false;try{const d=new Date().toDateString();if(localStorage.getItem('cr-intro')===d)return false;localStorage.setItem('cr-intro',d)}catch(e){return false}return true}
+function intro(){const m=MAP_SRC[MK],C=m.cities,vb=m.vb,home=$('home'),list=home.querySelector('.go-list'),h1=$('title'),bts=[...list.querySelectorAll('.bt')].filter(b=>b.offsetHeight),LH=list.offsetHeight,wide=getComputedStyle(home).flexDirection==='row';
+ // the shortest way between the two cities, along the map's own routes
+ const R=m.routes.split('|').map(r=>r.split(' ')),[A,B]=ITRIP[MK]||[],D={[A]:0},P={},Q=new Set(Object.keys(C));
+ while(Q.size){let u=null;for(const q of Q)if(D[q]!=null&&(u===null||D[q]<D[u]))u=q;if(u===null)break;Q.delete(u);for(const r of R){const v=r[0]===u?r[1]:r[1]===u?r[0]:null;if(v&&(D[v]==null||D[u]+ +r[2]<D[v])){D[v]=D[u]+ +r[2];P[v]=r}}}
+ if(!P[B])return;const legs=[];let tot=0;for(let c=B;c!==A;){const r=P[c],o=r[0]===c?r[1]:r[0];legs.unshift({f:C[o],t:C[c],c:COL[r[3]]});c=o}
+ for(const l of legs){l.d=Math.hypot(l.t[0]-l.f[0],l.t[1]-l.f[1]);l.s=tot;tot+=l.d}
+ const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ph=(t,a,b)=>cl((t-a)/(b-a)),io=x=>x<.5?4*x*x*x:1-Math.pow(2-2*x,3)/2,out=x=>1-Math.pow(1-x,3);
+ const at=s=>{s=cl(s,0,tot);const l=legs.find(l=>s<=l.s+l.d)||legs[legs.length-1],k=(s-l.s)/l.d;return[l.f[0]+(l.t[0]-l.f[0])*k,l.f[1]+(l.t[1]-l.f[1])*k,Math.atan2(l.t[1]-l.f[1],l.t[0]-l.f[0])*57.3]},pos=t=>tot*io(ph(t,.3,2.7));
+ const svg=$('heroMap').firstElementChild,U=vb[2]/800,g=document.createElementNS('http://www.w3.org/2000/svg','g'),rest=[...svg.querySelectorAll('line')];svg.insertBefore(g,svg.querySelector('circle'));
+ g.innerHTML=legs.map(l=>['#fff',l.c].map((c,i)=>`<line x1="${l.f[0]}" y1="${l.f[1]}" x2="${l.t[0]}" y2="${l.t[1]}" stroke="${c}" stroke-width="${(i?5:7.5)*U}" stroke-dasharray="0 9999"/>`).join('')).join('');
+ const top=g.cloneNode();svg.append(top);top.innerHTML=[0,1,2].map(i=>`<g><rect x="-10" y="-6" width="20" height="12" rx="3.5" fill="${PCOL[MYC]}" stroke="#11181c" stroke-width="1.6"/><rect x="${i?-6:-2}" y="-2.2" width="${i?12:8}" height="4.4" rx="1.5" fill="#fff" opacity=".9"/></g>`).join('')+'<circle fill="#fff"/>'.repeat(6);
+ const cars=[...top.querySelectorAll('g')],pf=[...top.querySelectorAll('circle')],ln=[...g.children];let raf=0,t0=0;
+ const seek=t=>{const s=pos(t),o=io(ph(t,2.1,3.35)),p=at(s),w=vb[2]*(.42+.58*o),h=w*vb[3]/vb[2],mix=(a,b)=>a+(b-a)*o;
+  svg.setAttribute('viewBox',`${mix(p[0],vb[0]+vb[2]/2)-w/2} ${mix(p[1],vb[1]+vb[3]/2)-h/2} ${w} ${h}`);
+  legs.forEach((l,i)=>{for(const x of[0,1])ln[2*i+x].setAttribute('stroke-dasharray',`${cl(s-l.s,0,l.d)} 9999`)});
+  cars.forEach((c,i)=>{const b=s-i*15.5*U,q=at(b);c.setAttribute('transform',`translate(${q[0]} ${q[1]}) rotate(${q[2]}) scale(${.72*U})`);c.style.opacity=b<0?0:1-ph(t,3.1,3.5)});
+  pf.forEach((e,i)=>{const k=(t*2.2+i/6)%1,q=at(pos(t-k*.45));e.setAttribute('cx',q[0]);e.setAttribute('cy',q[1]-(6+k*13)*U);e.setAttribute('r',t<.4||t>2.75?0:(1.5+k*5.5)*U);e.setAttribute('opacity',.75*(1-k))});
+  const r=ph(t,2.3,3.2);if(!wide)home.style.setProperty('--fade',.15+.85*r);for(const l of rest)l.style.opacity=r;if(!wide)list.style.marginBottom=-LH*(1-io(ph(t,2.3,3.3)))+'px';
+  const k=ph(t,2.6,3.2);h1.style.opacity=k;h1.style.translate=`0 ${20*(1-out(k))}px`;bts.forEach((b,i)=>b.style.translate=`${(1-out(ph(t,2.75+i*.12,3.35+i*.12)))*115}% 0`)};
+ const end=e=>{if(!raf)return;if(e&&e.cancelable)e.preventDefault();cancelAnimationFrame(raf);raf=0;document.removeEventListener('keydown',end,true);
+  // the tap that skips must not also press a button
+  setTimeout(()=>$('start').removeEventListener('click',eat,true),e?350:0);
+  home.classList.remove('intro');home.style.removeProperty('--fade');g.remove();top.remove();svg.setAttribute('viewBox',vb.join(' '));for(const x of[list,h1,...bts,...rest])x.removeAttribute('style')},eat=e=>{e.stopPropagation();e.preventDefault()};
+ home.classList.add('intro');$('start').addEventListener('click',eat,true);$('start').addEventListener('pointerdown',end,{once:true});document.addEventListener('keydown',end,true);
+ seek(0);const step=now=>{t0=t0||now;const t=(now-t0)/1000;if(t>3.9||$('home').hidden)return end();seek(t);raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
 const LVN=['Easy','Normal','Hard','Expert'];
 // Five locomotives to choose a colour from; taken(c) = someone else has it.
 const colBtns=(cur,taken=()=>false)=>`<div class="cols" role="group" aria-label="Your colour">${PCOL.map((c,i)=>`<button data-a="col" data-c="${i}" class="${i===cur?'on':''}" aria-label="${CNAME[i]}" aria-pressed="${i===cur}" ${taken(i)?'disabled':''}><span class="tile" style="color:${c}">${LOCO}</span></button>`).join('')}</div>`;
@@ -939,7 +976,7 @@ if(!HEADLESS){
  $('lvlSel').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;LEVEL=+b.dataset.l;try{localStorage.setItem('cr-level',LEVEL)}catch(_){}drawLvl()};
  $('opp').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;if(b.dataset.n==='0')return olSheet(`<h3>Your colour</h3>${colBtns(MYC)}`,(a,el)=>{if(a==='col'){setMyc(+el.dataset.c);closeSheet()}});NB=+b.dataset.n;try{localStorage.setItem('cr-nb',NB)}catch(_){}drawOpp()};
  $('cont').onclick=continueGame;showCont();
- startView();$('soloBtn').onclick=()=>startView('setup');$('homeBtn').onclick=()=>startView();$('play').onclick=()=>begin();$('pracBtn').onclick=practice;$('frBtn').onclick=()=>friends();
+ $('title').innerHTML=titleSvg();startView();if(introDue())intro();$('soloBtn').onclick=()=>startView('setup');$('homeBtn').onclick=()=>startView();$('play').onclick=()=>begin();$('pracBtn').onclick=practice;$('frBtn').onclick=()=>friends();
  {const m=location.hash.match(/room=([A-Za-z0-9]{5})$/);if(m)setTimeout(()=>friends(m[1].toUpperCase()),0)}
  $('tut').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
   if(a==='tipok')return closeTut();if(a==='pnext')return prNext();if(a==='pleave'){PR=null;closeTut();return showStart()}if(a==='preal'){PR=null;closeTut();G=null;return showStart('setup')}if(a==='pkeep')return prKeep();
