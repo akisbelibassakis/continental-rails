@@ -59,14 +59,19 @@ h3{font-size:20px;margin-bottom:6px}
 #market .card{flex:1;width:auto;height:36px}
 .lbl{font-size:12.5px;color:var(--muted);margin-bottom:5px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.card{width:50px;height:36px;border-radius:6px;border:1.5px solid rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font:700 13px/1 inherit;cursor:pointer;padding:0}
-.card:disabled{opacity:.45;cursor:default}
-.deck{background:var(--head);color:#f1e6cf;border-style:dashed;border-color:#f1e6cf}
-.loco{background:linear-gradient(135deg,#e53935,#fb8c00,#f6c90e,#43a047,#1e88e5,#9c27b0)!important;color:#fff!important;text-shadow:0 1px 2px #000}
-.hand{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
-.hand .chip{height:28px;font-size:13px}
-.chip{height:34px;border-radius:5px;border:1.5px solid rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
-.chip.z{opacity:.22}
+/* cards: cream edge, coloured face (background), our own wagon drawing on top */
+.card,.hc,.sw{box-sizing:border-box;background-clip:padding-box;border:2.5px solid #f7efdc;border-radius:5px;box-shadow:0 0 0 .7px rgba(40,30,20,.65),0 1.5px 2.5px rgba(0,0,0,.35);overflow:hidden}
+.card>svg,.hc>svg,.sw>svg{display:block;width:100%;height:100%}
+.card text,.hc text{font:700 10px "Zilla Slab",Georgia,serif}
+.card{width:58px;height:36px;cursor:pointer;padding:0}
+.card:disabled{opacity:.45;cursor:default}#sheet .card:disabled{opacity:1}
+#market .deck{background-color:#1f3a36;margin-right:4px;overflow:visible;box-shadow:0 0 0 .7px rgba(40,30,20,.65),2px 2px 0 -.3px #f7efdc,2px 2px 0 .5px rgba(40,30,20,.6),4px 4px 0 -.3px #f7efdc,4px 4px 0 .5px rgba(40,30,20,.6)}
+.card.deck text{font-size:14px}
+.loco{background:linear-gradient(135deg,#e53935,#fb8c00,#f6c90e,#43a047,#1e88e5,#9c27b0) padding-box!important}
+/* your hand: every card you hold, overlapping, spread over the width of the tray */
+.hand{height:38px}.hand>div{position:relative;height:37px}.hand p{margin:0;line-height:37px}
+.hc{position:absolute;top:0;width:58px;height:37px}
+.hc u{position:absolute;left:0;bottom:0;min-width:15px;height:15px;box-sizing:border-box;border-radius:8px;background:#1f3a36;color:#fff;border:1px solid #f7efdc;font-weight:700;font-size:10.5px;line-height:13px;text-align:center;text-decoration:none;padding:0 3px}
 .bar{display:flex;gap:5px}
 .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:10px 12px;font:700 14px/1.1 inherit;cursor:pointer}
 .bar .btn{flex:1;padding:8px 4px;font-size:13px}
@@ -74,7 +79,7 @@ h3{font-size:20px;margin-bottom:6px}
 .btn.on{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
 .wide{display:block;width:100%;margin-top:8px}
-.btn:focus-visible,.card:focus-visible,.lnk:focus-visible,.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,.card:focus-visible,.tk:focus-visible,.lnk:focus-visible,.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .muted{color:var(--muted)}.small{font-size:13px}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 #scrim.open{opacity:1;pointer-events:auto}
@@ -89,11 +94,24 @@ h3{font-size:20px;margin-bottom:6px}
 #sheet p{margin:6px 0}
 #sheet .x{float:right;width:36px;height:36px;margin:-4px -6px 4px 8px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px/1 inherit;cursor:pointer}
 .opt{display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;text-align:left}
-.sw{display:inline-block;vertical-align:-3px;width:22px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.3);flex:none}
+.sw{display:inline-block;vertical-align:-7px;width:40px;height:25px;border-width:1.5px;border-radius:4px;margin-right:3px;flex:none}
 .tk{display:flex;justify-content:space-between;width:100%;margin-top:6px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;text-align:left}
 .tk.on{border-color:var(--accent);background:var(--panel)}
 .tk.ok{border-color:#3f8f55}
 .tk b{font-family:"Zilla Slab",Georgia,serif;font-size:17px}
+/* destination tickets: old paper tickets with punched sides and a tear-off end for the points */
+.tk.pp{display:block;border:0;padding:0;background:none;color:#2b2622;border-radius:3px;container-type:inline-size;filter:drop-shadow(0 0 .6px rgba(40,30,20,.9)) drop-shadow(0 1.5px 1.5px rgba(0,0,0,.3))}
+.pp .in{display:flex;height:42px;background:#f3e6c4;-webkit-mask:radial-gradient(circle 5px at 0 50%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 97%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 5px at 0 50%,#0000 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 97%,#000) 100% 0/51% 100% no-repeat}
+.pp.lg .in{background:#efcfb4}.pp.no .in{background:#cbc6bc;color:#55504a}
+.pp .ck{flex:none;width:28px;padding-left:4px;display:grid;place-items:center;font-size:15px}
+.pp .ck i{width:19px;height:19px;border:1.5px solid #2c7040;outline:1px solid #2c7040;outline-offset:1px;border-radius:50%;color:#2c7040;font:700 13px/19px sans-serif;text-align:center;transform:rotate(-14deg)}
+.pp .md{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;border-left:1px solid rgba(60,40,20,.35);margin:4px 0;padding-left:8px}
+.pp small{font-weight:700;font-size:8.5px;line-height:1;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px;opacity:.8}
+.pp.ok .md small{color:#22603a;opacity:1}
+.tk.pp .md b{font-size:min(16.5px,calc((100cqw - 94px)/var(--n)/.57));line-height:1.1;white-space:nowrap}
+.pp .st{flex:none;width:50px;border-left:2px dashed rgba(60,40,20,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(176,122,30,.22)}
+.tk.pp .st b{font-size:20px;line-height:1}.pp .st small{margin:1px 0 0;letter-spacing:.05em}
+.tk.pp.on{outline:2.5px solid var(--accent);outline-offset:1px}
 table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
 td,th{padding:5px 3px;border-bottom:1px solid var(--line);text-align:right}
 td:first-child,th:first-child{text-align:left}
@@ -186,12 +204,11 @@ body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 .tray .lbl{margin:0}
 #tixPanel{display:none;min-height:0;overflow:auto;padding:2px 8px 10px}
 #tixPanel .lbl{margin:2px 0 0}
-#tixPanel .tk{padding:8px 10px;margin-top:5px}
-#tixPanel .tk b{font-size:15px}
+#tixPanel .tk{margin-top:6px}
 /* compact ticket choice, so it covers less of the map */
 .tsel h3{font-size:18px;margin:0 0 2px}
 .tsel p{font-size:13px;margin:2px 0 4px!important}
-.tsel .tk{padding:8px 11px;margin-top:5px}
+.tsel .tk{margin-top:6px}
 .tsel .wide{margin-top:7px}
 /* Sideways phone, tablet or desktop: the map fills the left, everything else sits in a side panel */
 @media (orientation:landscape){
@@ -281,7 +298,7 @@ const TUT=[
 [null,'Welcome aboard','Connect cities across Europe with your trains. You score for every route you claim and for each secret destination ticket you complete. The highest score wins.'],
 ['mapWrap','The map','Each route needs matching cards: one card per segment, in the route’s colour. Grey routes take any single colour. Drag to move around and pinch to zoom. The Zoom button jumps between filling the screen, the whole map and a close-up.'],
 ['market','Draw cards','On your turn you can take 2 cards, from the 5 face-up cards or blind from the deck. Rainbow Locos are wild, but taking a face-up Loco uses your whole draw.'],
-['hand','Your hand','Your cards are counted here by colour, just under the face-up cards. Locos can stand in for any colour.'],
+['hand','Your hand','The cards you hold, sorted by colour, just under the face-up cards. The small number shows how many you have of a colour. Locos can stand in for any colour.'],
 ['mapWrap','Claim a route','Instead of drawing, tap a route and pay for it; the lit ones are short routes, easy to start with. You score at once: 1, 2, 4, 7, 10 or 15 points for lengths 1 to 6, and 18 or 21 for the longest routes (7 and 8). Two tracks side by side are a double route: with 2 or 3 players only one of them can be used.'],
 ['tixBtn','Destination tickets','Your secret goals. Link both cities with your own trains to earn the ticket’s points. Unfinished tickets are subtracted at the end. Taking new tickets uses your turn.'],
 ['mapWrap','Tunnels and ferries','The lit routes are tunnels and ferries. Routes with a thick dark border are tunnels: 3 cards are revealed and each match costs one more card. White dots mark ferries: pay that many Locos.'],
@@ -574,9 +591,40 @@ let SDX=0,SDY=0;
 function placeSheet(){const s=$('sheet');s.style.setProperty('--dx',SDX+'px');s.style.setProperty('--dy',SDY+'px');$('scrim').classList.toggle('clear',!!(SDX||SDY))}
 function sheet(html,onAct,onClose,lock,see){$('sheet').innerHTML='<div class="grip" data-grip title="Drag to move this window"><span></span></div>'+(lock?html:'<button class="x" data-close aria-label="Close">✕</button>'+html+'<button class="btn wide" data-close>Back to game</button>');$('sheet').scrollTop=0;$('sheet').classList.add('open');$('scrim').classList.add('open');$('scrim').classList.toggle('see',!!see);placeSheet();SH={onAct,onClose,lock}}
 function closeSheet(){$('sheet').classList.remove('open');$('scrim').classList.remove('open','see');SDX=SDY=0;placeSheet();document.body.classList.remove('ol');const s=SH;SH=null;if(s&&s.onClose)s.onClose()}
-const swatch=c=>`<span class="sw${c==='L'?' loco':''}" style="background:${COL[c]||''}"></span>`;
-const fg=c=>c==='Y'||c==='W'?'#222':'#fff';
-function cardEl(c,attrs=''){return`<button class="card${c==='L'?' loco':''}" ${attrs} style="background:${COL[c]||''};color:${fg(c)}">${c==='L'?'★':NAME[c][0]}</button>`}
+// Train cards. Our own wagon for each colour, drawn on a 64 × 40 card: WAG[c](body, light, dark).
+// The card's colour is its CSS background; the letter (K = black) helps when colours look alike.
+const LET=c=>c==='L'?'★':c==='K'?'K':NAME[c][0],DARKINK='#2b2622',inkOf=c=>'YWO'.includes(c)?DARKINK:'#fff';
+const wP=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`,wR=(x,y,w,h,f,r=0,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`,
+ wS=(d,s,w=1.4)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,
+ wW=(xs,d,l)=>xs.map(x=>`<circle cx="${x}" cy="31.5" r="3.1" fill="${d}"/><circle cx="${x}" cy="31.5" r="1.1" fill="${l}"/>`).join('');
+const WAG={
+R:(b,l,d)=>wP('M5 14Q6 9.5 12 9.5H52Q58 9.5 59 14Z',d)+wR(6,13.5,52,15,b,1)+[9,18.6,28.2,37.8,47.4].map(x=>wR(x,16,7.6,6.5,l,1)+wS(`M${x+3.8} 22v-2.5M${x+2.3} 19.3h3`,d,.9)).join('')+wR(6,24.6,52,1.2,l)+wW([13,20,44,51],d,l),
+B:(b,l,d)=>wP('M27 9h10v4h-10z',d)+wR(8,12,48,16,b,8)+wS('M20 12.5v15M44 12.5v15',d,1.3)+wP('M32 14.5c3 3.8 4 5.3 4 7.2a4 4 0 0 1-8 0c0-1.9 1-3.4 4-7.2z',l)+wR(5,27.3,54,2,d)+wW([13,20,44,51],d,l),
+G:(b,l,d)=>[[16,24],[25,24],[34,24],[43,24],[20.5,17],[29.5,17],[38.5,17],[25,10.5],[34,10.5]].map(([x,y])=>`<circle cx="${x+2}" cy="${y}" r="4.1" fill="${b}" stroke="${d}" stroke-width="1"/><circle cx="${x+2}" cy="${y}" r="1.7" fill="none" stroke="${l}" stroke-width="1"/>`).join('')+wS('M10 28V13M54 28V13',d,1.8)+wR(6,27.5,52,2.2,d)+wW([14,50],d,l),
+Y:(b,l,d)=>wP('M8 12Q32 6 56 12V14H8Z',d)+wR(9,13.5,46,15,b,1)+wR(23,15.5,18,11.5,l,1)+wS('M23.8 16.5 32 22.5 40.2 16.5',d,1.4)+wS('M14 16v10M18.5 16v10M45.5 16v10M50 16v10',d,1)+wW([16,48],d,l),
+K:(b,l,d)=>wR(6,26.5,52,3,d)+wP('M12 26.5V14h15l3 5v7.5z',b)+wR(15,16.5,8,5,l,.8)+wS('M27 25 50 7',b,2.8)+wS('M20 14 50 7',b,1)+wS('M50 7v11.5q0 2.6-2.5 2.6t-2-2.2',b,1.5)+wW([13,20,44,51],d,l),
+W:(b,l,d)=>wP('M8 13V10.5H56V13Z',d)+wR(15,7.5,7,3,d,.8)+wR(42,7.5,7,3,d,.8)+wR(9,12.5,46,16,b,1,`stroke="${d}" stroke-width="1"`)+wS('M32 14.5v12M26.8 17.5l10.4 6M37.2 17.5l-10.4 6',l,1.5)+wS('M22 13v15M42 13v15',d,1)+wW([16,48],d,l),
+O:(b,l,d)=>[13,25.3,37.6].map(x=>wP(`M${x+1.5} 13h8.5q3.4 7.2 0 14.5h-8.5q-3.4-7.3 0-14.5z`,b,`stroke="${d}" stroke-width=".9"`)+wS(`M${x+.3} 17h11M${x+.3} 23.5h11`,l,1.3)).join('')+wR(6,27.3,52,2.3,d)+wW([14,50],d,l),
+P:(b,l,d)=>wP('M6 15Q8 11 13 11H51Q56 11 58 15Z',d)+wP('M18 11V8.5H46V11Z',d)+wR(7,14.5,50,14,b,1)+[10.5,17.5,42.5,49.5].map(x=>wR(x,17,4,7,l,2)).join('')+wP('M34.5 16.3a5 5 0 1 0 2.7 8.3a5.6 5.6 0 0 1-2.7-8.3z',l)+wW([13,20,44,51],d,l),
+L:(b,l,d)=>wP('M46 5h13v3H46z',d)+wR(48,8,9,20,b)+wR(50,10.5,5,6,l,.8)+wR(13,14,36,10.5,b,4)+wS('M22 14.5v9.5M31 14.5v9.5M40 14.5v9.5',l,1.1)+wP('M15.5 14 14 6.5h8L20.5 14z',d)+wP('M27 14q0-4 3.2-4t3.2 4z',d)+wR(8,25,50,3,d,.5)+wP('M9 28 3 34h9z',d)+[25,36,47].map(x=>`<circle cx="${x}" cy="30" r="4.6" fill="${d}" stroke="${l}" stroke-width=".8"/><circle cx="${x}" cy="30" r="1.2" fill="${l}"/>`).join('')+wW([15],d,l)+wS('M25 31.5H47',l,1.2)+wP('M19 5c-1-3 3-4.5 5-3 2-2 7-1 6 1.5-2 2-8 .5-11 1.5z',l)};
+const WAGC={R:['#f7efdc',COL.R,'#7f1512'],B:['#f7efdc',COL.B,'#0c4478'],G:['#f7efdc',COL.G,'#174d1b'],P:['#f7efdc',COL.P,'#7a1546'],
+ Y:['#fff8dc',COL.Y,DARKINK],W:['#fff','#5b8fb0',DARKINK],O:['#fff3e0',COL.O,DARKINK],K:['#f7efdc',COL.K,'#cfc5ae'],L:[DARKINK,'#f7efdc','#14110f']};
+const ART={},wagon=c=>ART[c]=ART[c]||WAG[c](...WAGC[c])+wS('M4 35.3H60',inkOf(c),1.1); // drawn once, reused
+const cardArt=c=>`<svg viewBox="0 0 59 35" aria-hidden="true"><g transform="translate(7 1) scale(.82 .86)">${wagon(c)}</g><text x="2.5" y="9.5" fill="${inkOf(c)}">${LET(c)}</text></svg>`;
+const cardCol=c=>c==='L'?'':`style="background-color:${COL[c]}"`;
+const swatch=c=>`<span class="sw${c==='L'?' loco':''}" ${cardCol(c)}>${WAG[c]?`<svg viewBox="2 4 60 34" aria-hidden="true">${wagon(c)}</svg>`:''}</span>`;
+function cardEl(c,attrs=''){return`<button class="card${c==='L'?' loco':''}" ${attrs} ${cardCol(c)}>${cardArt(c)}</button>`}
+const deckArt=n=>`<svg viewBox="0 0 59 35" aria-hidden="true"><rect x="2" y="2" width="55" height="31" rx="2" fill="none" stroke="#d8b65c" stroke-width=".9"/><path d="${[0,1,2,3,4,5,6].map(i=>`M29.5 33 ${5.5+i*8} 2`).join('')}" stroke="#d8b65c" stroke-width=".6" opacity=".45"/><rect x="14.5" y="8.5" width="30" height="18" rx="9" fill="#1f3a36" stroke="#d8b65c"/><text x="29.5" y="22.3" text-anchor="middle" fill="#f1e6cf">${n}</text></svg>`;
+// The hand as overlapping cards sorted by colour, the wagon on the front card of each colour with
+// the count when you hold more than one. Places are fractions of the width, so it fits any tray.
+function handEl(h){const cs=[...CC,'L'].filter(c=>h[c]),n=hc({hand:h}),g=cs.length;if(!n)return'<p class="muted small">No cards in your hand.</p>';
+ const room=316,inn=n>g?Math.min(7,room*.4/(n-g)):0,step=g>1?Math.min(62,(room-inn*(n-g))/(g-1)):0,all=inn*(n-g)+step*(g-1)||1;let x=0,o='';
+ cs.forEach((c,i)=>{if(i)x+=step;for(let k=1;k<=h[c];k++){if(k>1)x+=inn;const top=k===h[c];
+  o+=`<div class="hc${c==='L'?' loco':''}" style="left:calc((100% - 58px)*${(x/all).toFixed(4)})${c==='L'?'':`;background-color:${COL[c]}`}" ${top?`role="img" aria-label="${h[c]} ${NAME[c]}" title="${h[c]} ${NAME[c]}"`:'aria-hidden="true"'}>${top?cardArt(c)+(h[c]>1?`<u>${h[c]}</u>`:''):''}</div>`}});
+ return`<div style="max-width:${Math.ceil(all+58)}px">${o}</div>`}
+// A destination ticket. pick: true/false while choosing (kept or not), ok: completed, on: shown on the map.
+function tkEl(t,attrs,{ok,on,pick}={}){const n=t.a.length+t.b.length+3;
+ return`<button class="tk pp${t.long?' lg':''}${ok?' ok':''}${on?' on':''}${pick===false?' no':''}" ${attrs} ${pick==null?'':`aria-pressed="${pick}"`} style="--n:${n}"><span class="in"><span class="ck">${pick!=null?(pick?'☑':'☐'):ok?'<i>✓</i>':''}</span><span class="md"><small>${t.long?'★ Long journey':'Single journey'}${ok?' · done':''}</small><b>${t.a} → ${t.b}</b></span><span class="st"><b>${t.v}</b><small>points</small></span></span></button>`}
 
 // Route geometry: a quadratic curve from city to city, bent sideways by r.bend percent of
 // its length (left of A→B; 0 = straight), shifted along the curve's normal for double
@@ -618,11 +666,11 @@ function render(){if(REF&&G&&window.__onChange)window.__onChange();if(HEADLESS||
  $('players').innerHTML=G.players.map((p,i)=>`<div class="pl${i===G.turn&&!G.over?' on':''}${NET&&!NET.here(i)?' off':''}" title="${p.name}: ${p.score} points, ${p.trains} trains, ${hc(p)} cards, ${nt(p)} tickets"><span class="dot" style="background:${p.color}"></span><b>${p.name}</b> ${p.score}<span class="tr">· ${p.trains}${TRAIN}</span></div>`).join('');
  ticker(mt);
  {const m=$('map');if(m.dataset.map!==MAP.name){m.innerHTML=bgSvg()+'<svg></svg>';m.dataset.map=MAP.name}m.lastElementChild.outerHTML=svg();fitVB()}$('map').classList.toggle('st',UI.mode==='station');
- $('market').innerHTML=G.face.map((c,i)=>cardEl(c,`data-f="${i}" ${!mt||UI.mode||(c==='L'&&G.draws)?'disabled':''} aria-label="Take ${NAME[c]}"`)).join('')+`<button class="card deck" data-f="d" ${!mt||UI.mode||!(size(G.deck)+size(G.disc))?'disabled':''} aria-label="Draw from deck">${size(G.deck)+size(G.disc)}</button>`;
+ $('market').innerHTML=G.face.map((c,i)=>cardEl(c,`data-f="${i}" ${!mt||UI.mode||(c==='L'&&G.draws)?'disabled':''} aria-label="Take ${NAME[c]}"`)).join('')+`<button class="card deck" data-f="d" ${!mt||UI.mode||!(size(G.deck)+size(G.disc))?'disabled':''} aria-label="Draw from the deck, ${size(G.deck)+size(G.disc)} cards left">${deckArt(size(G.deck)+size(G.disc))}</button>`;
  if(UI.pick!=null){const b=$('market').querySelector(`[data-f="${UI.pick}"]`);if(b)b.classList.add('pick')}
  if(PR&&myTurn()){const w=PSTEPS[PR.step].want||'';const f=w==='deck'?'d':w.startsWith('face:')?G.face.indexOf(w.slice(5)):-1;const b=f!==-1&&$('market').querySelector(`[data-f="${f}"]`);if(b)b.classList.add('pulse')}
- const h=me().hand;$('hand').innerHTML=[...CC,'L'].map(c=>`<div class="chip${c==='L'?' loco':''}${h[c]?'':' z'}" style="background:${COL[c]||''};color:${fg(c)}" title="${NAME[c]}">${h[c]}</div>`).join('');
- $('tixList').innerHTML=me().tickets.map(t=>{const ok=conn(ME,t.a,t.b),on=UI.hl&&UI.hl[0]===t.a&&UI.hl[1]===t.b;return`<button class="tk${ok?' ok':''}${on?' on':''}" data-x="${t.a}|${t.b}"><span>${ok?'✓ ':''}${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`}).join('')||'<p class="muted small">No tickets yet.</p>';
+ $('hand').innerHTML=handEl(me().hand);
+ $('tixList').innerHTML=me().tickets.map(t=>{const ok=conn(ME,t.a,t.b),on=UI.hl&&UI.hl[0]===t.a&&UI.hl[1]===t.b;return tkEl(t,`data-x="${t.a}|${t.b}"`,{ok,on})}).join('')||'<p class="muted small">No tickets yet.</p>';
  const t=me().tickets;$('tixBtn').textContent=`Tickets ${t.filter(x=>conn(ME,x.a,x.b)).length}/${t.length}`;
  $('stBtn').textContent=UI.mode==='station'?'Cancel':`Station (${3-me().stations.length})`;$('stBtn').disabled=!mt||G.draws>0||me().stations.length>=3}
 
@@ -675,7 +723,7 @@ function focusCities(ns){if(!ns)return;const w=$('mapWrap'),B=mapBounds(),[ox,oy
  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
  w.scrollTo({left:(cx-VB[0])*MS+ox-w.clientWidth/2,top:(cy-VB[1])*MS+oy-visH/2,behavior:'smooth'})}
 function chooseTickets(list,min,done){const pick=new Set(list.map((_,i)=>i));
- const draw=()=>sheet(`<div class="tsel"><h3>Choose destination tickets</h3><p class="muted">Keep at least ${min}. Unfinished ones count against you.${list.some(t=>t.long)?' A long ticket (★) you don’t keep leaves the game.':''} Tap one to find it on the map. Drag the bar on top to move this window.</p>${list.map((t,i)=>`<button class="tk${pick.has(i)?' on':''}" data-a="t" data-i="${i}"><span>${pick.has(i)?'☑':'☐'} ${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`).join('')}<button class="btn pri wide" data-a="ok" ${pick.size<min?'disabled':''}>Keep ${pick.size} ticket${pick.size===1?'':'s'}</button></div>`,
+ const draw=()=>sheet(`<div class="tsel"><h3>Choose destination tickets</h3><p class="muted">Keep at least ${min}. Unfinished ones count against you.${list.some(t=>t.long)?' A long ticket (★) you don’t keep leaves the game.':''} Tap one to find it on the map. Drag the bar on top to move this window.</p>${list.map((t,i)=>tkEl(t,`data-a="t" data-i="${i}"`,{pick:pick.has(i)})).join('')}<button class="btn pri wide" data-a="ok" ${pick.size<min?'disabled':''}>Keep ${pick.size} ticket${pick.size===1?'':'s'}</button></div>`,
   (a,el)=>{if(a==='t'){const i=+el.dataset.i;pick.has(i)?pick.delete(i):pick.add(i);UI.hl=[list[i].a,list[i].b];render();draw();focusCities(UI.hl)}
    else if(a==='ok'&&pick.size>=min){closeSheet();UI.hl=null;done([...pick].sort((x,y)=>x-y))}},null,true,true);draw()}
 // A move by this screen's player: applied here, or sent to the online referee. cb gets the answer.
@@ -766,14 +814,14 @@ function onRoute(id){if(PR&&!prWants('claim:'+id))return;const r=G.routes[id],p=
 function humanClaim(r,c){closeSheet();play({t:'claim',r:r.id,c},res=>{if(!res.ok)return toast(res.err);if(NET)return;
  if(!res.tun){if(PR){prDone();if(!PSTEPS[PR.step].done)endTurn();return}return endTurn()}askTunnel(res.tun)})}
 function askTunnel(T){UI.ask='tun';const p=me(),r=G.routes[T.r],{c,cards,extra}=T,ok=canSpend(p,c,r.len+extra,r.f);
- sheet(`<h3>Tunnel ${r.a} – ${r.b}</h3><p class="muted">Revealed from the deck:</p><div class="row">${cards.map(x=>cardEl(x,'disabled style="opacity:1"')).join('')}</div><p>${extra?`You need ${extra} more ${c==='L'?'Loco':NAME[c]+' or Loco'} card${extra>1?'s':''}.`:'No extra cards needed.'}</p>${ok?`<button class="btn pri wide" data-a="go">${extra?'Pay the extra and build':'Build it'}</button>`:'<p>You can’t cover the extra cost.</p>'}<button class="btn wide" data-a="no">Back out (ends your turn)</button>`,
+ sheet(`<h3>Tunnel ${r.a} – ${r.b}</h3><p class="muted">Revealed from the deck:</p><div class="row">${cards.map(x=>cardEl(x,'disabled')).join('')}</div><p>${extra?`You need ${extra} more ${c==='L'?'Loco':NAME[c]+' or Loco'} card${extra>1?'s':''}.`:'No extra cards needed.'}</p>${ok?`<button class="btn pri wide" data-a="go">${extra?'Pay the extra and build':'Build it'}</button>`:'<p>You can’t cover the extra cost.</p>'}<button class="btn wide" data-a="no">Back out (ends your turn)</button>`,
   a=>{closeSheet();UI.ask=null;play({t:'tunnel',go:a==='go'&&ok},()=>{if(!NET)endTurn()})},null,true)}
 function onCity(n){if(G.players.some(p=>p.stations.includes(n)))return toast('That city already has a station.');
  const p=me(),k=p.stations.length+1,o=CC.filter(c=>p.hand[c]>0&&canSpend(p,c,k));if(p.hand.L>=k)o.push('L');
  sheet(`<h3>Station in ${n}</h3><p class="muted">Costs ${k} card${k>1?'s':''} of one colour. Locos are wild.</p>${o.length?o.map(c=>`<button class="btn opt" data-a="b" data-c="${c}">${swatch(c)} Pay ${c==='L'?k+' Loco'+(k>1?'s':''):(()=>{const l=Math.max(0,k-p.hand[c]);return`${k-l} ${NAME[c]}${l?` + ${l} Loco`:''}`})()}</button>`).join(''):'<p>You don’t have enough matching cards.</p>'}`,
   (a,el)=>{closeSheet();play({t:'station',city:n,c:el.dataset.c},res=>{if(!res.ok)return toast(res.err);if(!NET)endTurn()})})}
 function showTickets(){const p=me(),can=myTurn()&&!G.draws&&!UI.mode&&size(G.tdeck)>0;
- sheet(`<h3>Your tickets</h3>${p.tickets.map(t=>{const ok=conn(ME,t.a,t.b),on=UI.hl&&UI.hl[0]===t.a&&UI.hl[1]===t.b;return`<button class="tk${ok?' ok':''}${on?' on':''}" data-a="hl" data-x="${t.a}|${t.b}"><span>${ok?'✓ ':''}${t.long?'★ ':''}${t.a} → ${t.b}</span><b>${t.v}</b></button>`}).join('')||'<p>No tickets yet.</p>'}<p class="muted small">Tap a ticket to mark its cities on the map. Stations only count at the end.</p>${can?'<button class="btn pri wide" data-a="draw">Draw 3 new tickets (uses your turn)</button>':''}`,
+ sheet(`<h3>Your tickets</h3>${p.tickets.map(t=>{const ok=conn(ME,t.a,t.b),on=UI.hl&&UI.hl[0]===t.a&&UI.hl[1]===t.b;return tkEl(t,`data-a="hl" data-x="${t.a}|${t.b}"`,{ok,on})}).join('')||'<p>No tickets yet.</p>'}<p class="muted small">Tap a ticket to mark its cities on the map. Stations only count at the end.</p>${can?'<button class="btn pri wide" data-a="draw">Draw 3 new tickets (uses your turn)</button>':''}`,
   (a,el)=>{if(a==='hl'){const x=el.dataset.x.split('|');UI.hl=UI.hl&&UI.hl[0]===x[0]&&UI.hl[1]===x[1]?null:x;closeSheet();render();focusCities(UI.hl)}
    else if(a==='draw'){closeSheet();play({t:'tix'},res=>{if(!res.ok)return toast(res.err);if(!NET)askOffer(res.offer)})}})}
 

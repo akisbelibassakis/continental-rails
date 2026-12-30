@@ -142,6 +142,12 @@ Not yet: minimisable floating windows.
 - Route look: empty routes are flat, slightly soft painted spaces; a claimed route is drawn as
   train cars (one per space) in the owner's colour, raised with a shadow, outlined in `--car`
   (dark in light mode, light in dark mode) with a white window stripe.
+- Card look: `cardEl` (face-up and tunnel cards), `handEl` (your hand: every card overlapping, sorted by
+  colour, wagon and count on the front card of each colour; places are fractions of the width, so no
+  redraw on resize), `swatch` (mini card in windows), `deckArt`, `tkEl` (destination ticket as an old paper
+  ticket: long = pink paper, not kept = grey, completed = green stamp). The wagons `WAG` are our own inline
+  SVG, one per colour (R dining car, B water tank, G logs, Y mail van, K crane, W ice van, O barrels,
+  P sleeping car, L steam engine); the letter is `LET` (Black = K). Card colour = CSS background.
 - Tickets are generated from city pairs whose shortest route costs 5–12.
 - Rules implemented:
   - Draw 2 cards; a face-up Loco counts as the whole draw.
