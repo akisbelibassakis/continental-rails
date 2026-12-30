@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
-:root{--bg:#e3e9ec;--panel:#f7f9fa;--ink:#1c2a33;--muted:#5d6b74;--line:#c3ced4;--accent:#b07a1f;--head:#1f3d36;--map:#7eaecf;--relief:none;--sepia:sepia(.55) saturate(.75) brightness(1.03);--plain:#ece5c8;--mtn:#8a7a55;--mtl:#6d5c3a;--land:#f4f0e4;--coast:#8fa6b0;--bord:rgba(90,75,50,.38);--car:#11181c;--rim:rgba(0,0,0,.4);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a1f;--panel:#1b262d;--ink:#e6edf0;--muted:#94a3ab;--line:#2f3e47;--accent:#e0a640;--head:#173029;--map:#3b5566;--relief:brightness(.62) saturate(.85);--sepia:brightness(.6) sepia(.5) saturate(.7);--plain:#2c3a41;--mtn:#c9b98f;--mtl:#cbbd99;--land:#22313a;--coast:#3f5762;--bord:rgba(255,255,255,.2);--car:#e9eef0;--rim:rgba(255,255,255,.4);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121a1f;--panel:#1b262d;--ink:#e6edf0;--muted:#94a3ab;--line:#2f3e47;--accent:#e0a640;--head:#173029;--map:#3b5566;--relief:brightness(.62) saturate(.85);--sepia:brightness(.6) sepia(.5) saturate(.7);--plain:#2c3a41;--mtn:#c9b98f;--mtl:#cbbd99;--land:#22313a;--coast:#3f5762;--bord:rgba(255,255,255,.2);--car:#e9eef0;--rim:rgba(255,255,255,.4);color-scheme:dark}
+:root{--felt:#24463f;--bg:#e3e9ec;--panel:#f7f9fa;--ink:#1c2a33;--muted:#5d6b74;--line:#c3ced4;--accent:#b07a1f;--head:#1f3d36;--map:#7eaecf;--relief:none;--sepia:sepia(.55) saturate(.75) brightness(1.03);--plain:#ece5c8;--mtn:#8a7a55;--mtl:#6d5c3a;--land:#f4f0e4;--coast:#8fa6b0;--bord:rgba(90,75,50,.38);--car:#11181c;--rim:rgba(0,0,0,.4);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--felt:#2d5c51;--bg:#121a1f;--panel:#1b262d;--ink:#e6edf0;--muted:#94a3ab;--line:#2f3e47;--accent:#e0a640;--head:#173029;--map:#3b5566;--relief:brightness(.62) saturate(.85);--sepia:brightness(.6) sepia(.5) saturate(.7);--plain:#2c3a41;--mtn:#c9b98f;--mtl:#cbbd99;--land:#22313a;--coast:#3f5762;--bord:rgba(255,255,255,.2);--car:#e9eef0;--rim:rgba(255,255,255,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--felt:#2d5c51;--bg:#121a1f;--panel:#1b262d;--ink:#e6edf0;--muted:#94a3ab;--line:#2f3e47;--accent:#e0a640;--head:#173029;--map:#3b5566;--relief:brightness(.62) saturate(.85);--sepia:brightness(.6) sepia(.5) saturate(.7);--plain:#2c3a41;--mtn:#c9b98f;--mtl:#cbbd99;--land:#22313a;--coast:#3f5762;--bord:rgba(255,255,255,.2);--car:#e9eef0;--rim:rgba(255,255,255,.4);color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -55,7 +55,8 @@ h3{font-size:20px;margin-bottom:6px}
 @keyframes fl{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.flash path,.flash rect{animation:none}}
 .tray{flex:none;display:grid;gap:6px;padding:7px 8px 8px;border-top:1px solid var(--line)}
-#market{flex-wrap:nowrap;gap:5px}
+/* the shared cards lie on a green table; the buttons and your own hand are below it */
+#market{flex-wrap:nowrap;gap:5px;margin:-7px -8px 1px;padding:8px 10px 10px 8px;background:var(--felt);box-shadow:inset 0 -3px 5px rgba(0,0,0,.3)}
 #market .card{flex:1;width:auto;height:36px}
 .lbl{font-size:12.5px;color:var(--muted);margin-bottom:5px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -232,8 +233,8 @@ body.ol #scrim{z-index:90}body.ol #sheet{z-index:91}body.ol #toast{z-index:95}
 <div id="ticker" role="status" aria-live="polite" title="Tap for the game log"></div>
 <div class="tray">
 <div class="row" id="market" role="group" aria-label="Face-up cards and the deck"></div>
-<div class="hand" id="hand" role="group" aria-label="Your hand"></div>
 <div class="bar"><button class="btn" id="tixBtn">Tickets</button><button class="btn" id="stBtn">Station</button><button class="btn" id="hintBtn">Hint</button><button class="btn" id="zoomBtn">Zoom</button></div>
+<div class="hand" id="hand" role="group" aria-label="Your hand"></div>
 </div>
 <div id="tixPanel"><div class="lbl">Your tickets</div><div id="tixList"></div></div>
 </div>
@@ -298,7 +299,7 @@ const TUT=[
 [null,'Welcome aboard','Connect cities across Europe with your trains. You score for every route you claim and for each secret destination ticket you complete. The highest score wins.'],
 ['mapWrap','The map','Each route needs matching cards: one card per segment, in the route’s colour. Grey routes take any single colour. Drag to move around and pinch to zoom. The Zoom button jumps between filling the screen, the whole map and a close-up.'],
 ['market','Draw cards','On your turn you can take 2 cards, from the 5 face-up cards or blind from the deck. Rainbow Locos are wild, but taking a face-up Loco uses your whole draw.'],
-['hand','Your hand','The cards you hold, sorted by colour, just under the face-up cards. The small number shows how many you have of a colour. Locos can stand in for any colour.'],
+['hand','Your hand','The cards you hold, sorted by colour, just below the buttons. The cards on the green table are for everyone. The small number shows how many you have of a colour. Locos can stand in for any colour.'],
 ['mapWrap','Claim a route','Instead of drawing, tap a route and pay for it; the lit ones are short routes, easy to start with. You score at once: 1, 2, 4, 7, 10 or 15 points for lengths 1 to 6, and 18 or 21 for the longest routes (7 and 8). Two tracks side by side are a double route: with 2 or 3 players only one of them can be used.'],
 ['tixBtn','Destination tickets','Your secret goals. Link both cities with your own trains to earn the ticket’s points. Unfinished tickets are subtracted at the end. Taking new tickets uses your turn.'],
 ['mapWrap','Tunnels and ferries','The lit routes are tunnels and ferries. Routes with a thick dark border are tunnels: 3 cards are revealed and each match costs one more card. White dots mark ferries: pay that many Locos.'],

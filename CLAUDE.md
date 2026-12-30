@@ -21,7 +21,7 @@ name, map layout, routes, colours and artwork are all original.
 ## Layout
 | Path | What |
 |---|---|
-| `index.html` | The game. Upright: ☰ menu + score strip, map (drag to pan, pinch or Ctrl+wheel to zoom the map only, from whole map to 2.5× fill; Zoom button presets fill / all / close), news ticker, tray with face-up cards, hand and buttons. Sideways: map left, side panel right with the same parts plus the ticket list. Light and dark mode. |
+| `index.html` | The game. Upright: ☰ menu + score strip, map (drag to pan, pinch or Ctrl+wheel to zoom the map only, from whole map to 2.5× fill; Zoom button presets fill / all / close), news ticker, tray with the face-up cards and deck on a green table (`--felt`), then the buttons, and your hand at the bottom. Sideways: map left, side panel right with the same parts plus the ticket list. Light and dark mode. |
 | `manifest.webmanifest`, `sw.js` | Installable app (fullscreen, any orientation) and network-first service worker, so updates appear automatically |
 | `phone/`, `pc/` | Old addresses: `index.html` redirects to the root; `sw.js` kept for already-installed copies |
 | `icon-192.png`, `icon-512.png` | App icons (drawn by `test/make-icons.ps1`) |
